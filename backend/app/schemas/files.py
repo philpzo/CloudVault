@@ -66,6 +66,17 @@ class FileRecordResponse(BaseModel):
     category: str
     size_bytes: int
     status: str
+    processing_status: str = "queued"
+    scan_status: str = "pending"
+    processing_error: str | None = None
+    processing_attempts: int = 0
+    last_task_id: str | None = None
+    processed_at: datetime | None = None
+    scanned_at: datetime | None = None
+    thumbnail_available: bool = False
+    image_width: int | None = None
+    image_height: int | None = None
+    sha256_checksum: str | None = None
     created_at: datetime
     updated_at: datetime
     completed_at: datetime | None = None

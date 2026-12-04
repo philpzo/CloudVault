@@ -12,8 +12,13 @@ import {
 } from "lucide-react";
 import { FileActionsMenu } from "@/components/files/FileActionsMenu";
 import { FileModals } from "@/components/files/FileModals";
+import {
+  ProcessingStatusBadge,
+  ScanStatusBadge,
+} from "@/components/files/FileStatusBadges";
 import { FileTypeIcon } from "@/components/files/FileTypeIcon";
 import { FileUploadPanel } from "@/components/files/FileUploadPanel";
+import { CreateShareDialog } from "@/components/sharing/CreateShareDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -22,8 +27,13 @@ import { Input } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/services/apiClient";
-import { fetchUserFiles, getFileDownloadUrl } from "@/services/fileService";
-import type { FileRecordItem } from "@/types/api";
+import {
+  fetchUserFiles,
+  fetchWorkerStatus,
+  getFileDownloadUrl,
+  reprocessFile,
+} from "@/services/fileService";
+import type { FileRecordItem, WorkerStatusResponse } from "@/types/api";
 import type { FileCategory, ViewMode } from "@/types/ui";
 import { cn } from "@/utils/cn";
 import { formatBytes } from "@/utils/format";
@@ -57,9 +67,12 @@ export function FilesPage() {
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   const [detailTarget, setDetailTarget] = useState<FileRecordItem | null>(null);
+  const [shareTarget, setShareTarget] = useState<FileRecordItem | null>(null);
   const [renameTarget, setRenameTarget] = useState<FileRecordItem | null>(null);
   const [moveTarget, setMoveTarget] = useState<FileRecordItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FileRecordItem | null>(null);
+  const [workerStatus, setWorkerStatus] = useState<WorkerStatusResponse | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
 
   const loadFiles = useCallback(
     async (signal?: AbortSignal) => {
@@ -101,8 +114,35 @@ export function FilesPage() {
   useEffect(() => {
     const controller = new AbortController();
     void loadFiles(controller.signal);
+    if (accessToken) {
+      fetchWorkerStatus(accessToken, controller.signal)
+        .then((res) => {
+          if (!controller.signal.aborted) setWorkerStatus(res);
+        })
+        .catch(() => undefined);
+    }
     return () => controller.abort();
-  }, [loadFiles]);
+  }, [accessToken, loadFiles]);
+
+  async function handleRetryFile(file: FileRecordItem) {
+    if (!accessToken) return;
+    setRetryingId(file.id);
+    setLoadError(null);
+    setActionNotice(null);
+    try {
+      const updated = await reprocessFile(accessToken, file.id);
+      setActionNotice(
+        `Updated background processing for "${updated.original_filename}" (${updated.processing_status}).`,
+      );
+      await loadFiles();
+    } catch (error) {
+      setLoadError(
+        error instanceof ApiError ? error.message : "Failed to retry background processing.",
+      );
+    } finally {
+      setRetryingId(null);
+    }
+  }
 
   async function handleDownload(file: FileRecordItem) {
     if (!accessToken) return;
@@ -136,6 +176,25 @@ export function FilesPage() {
             void reloadProfile();
           }}
         />
+      ) : null}
+
+      {workerStatus ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vault-border bg-white px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-navy-900">Background Pipeline:</span>
+            <Badge variant={workerStatus.celery_worker_online ? "success" : "warning"}>
+              {workerStatus.celery_worker_online
+                ? `Celery Worker Online (${workerStatus.celery_workers.length})`
+                : "Celery Worker Offline"}
+            </Badge>
+            <Badge variant={workerStatus.clamav_reachable ? "success" : "warning"}>
+              {workerStatus.clamav_reachable
+                ? `ClamAV Active (${workerStatus.clamav_mode})`
+                : "ClamAV Scanner Unavailable"}
+            </Badge>
+          </div>
+          <span className="text-[11px] text-vault-muted">{workerStatus.clamav_detail}</span>
+        </div>
       ) : null}
 
       {/* File Toolbar */}
@@ -330,6 +389,7 @@ export function FilesPage() {
                         file={file}
                         onViewDetails={setDetailTarget}
                         onDownload={(target) => void handleDownload(target)}
+                        onShare={setShareTarget}
                         onRename={setRenameTarget}
                         onMove={setMoveTarget}
                         onDelete={setDeleteTarget}
@@ -346,7 +406,39 @@ export function FilesPage() {
                     <p className="mt-1 truncate font-mono text-[11px] text-vault-muted">
                       {file.mime_type}
                     </p>
-                    <div className="mt-4 flex items-center justify-between border-t border-vault-border/70 pt-3 text-xs text-vault-muted">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <ProcessingStatusBadge
+                        status={file.processing_status}
+                        attempts={file.processing_attempts}
+                      />
+                      <ScanStatusBadge
+                        scanStatus={file.scan_status}
+                        fileStatus={file.status}
+                      />
+                    </div>
+                    {file.processing_error ? (
+                      <p
+                        className="mt-1.5 line-clamp-2 text-[11px] text-amber-800"
+                        title={file.processing_error}
+                      >
+                        {file.processing_error}
+                      </p>
+                    ) : null}
+                    {file.status !== "quarantined" &&
+                    (file.processing_status === "failed" ||
+                      file.processing_status === "unavailable" ||
+                      file.scan_status === "failed") ? (
+                      <button
+                        type="button"
+                        disabled={retryingId === file.id}
+                        onClick={() => void handleRetryFile(file)}
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-electric-600 hover:underline disabled:opacity-50"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        {retryingId === file.id ? "Retrying..." : "Retry Processing"}
+                      </button>
+                    ) : null}
+                    <div className="mt-3 flex items-center justify-between border-t border-vault-border/70 pt-3 text-xs text-vault-muted">
                       <span>{formatBytes(file.size_bytes)}</span>
                       <span>{new Date(file.created_at).toLocaleDateString()}</span>
                     </div>
@@ -362,6 +454,7 @@ export function FilesPage() {
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
+                      <th className="px-5 py-3 font-medium">Processing &amp; Scan</th>
                       <th className="px-5 py-3 font-medium">Size</th>
                       <th className="px-5 py-3 font-medium">Uploaded</th>
                       <th className="px-5 py-3 font-medium text-right">Actions</th>
@@ -383,6 +476,23 @@ export function FilesPage() {
                         <td className="px-5 py-3.5 text-xs text-vault-body">
                           <Badge variant="neutral">{file.extension.toUpperCase()}</Badge>
                         </td>
+                        <td className="px-5 py-3.5 text-xs">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <ProcessingStatusBadge
+                              status={file.processing_status}
+                              attempts={file.processing_attempts}
+                            />
+                            <ScanStatusBadge
+                              scanStatus={file.scan_status}
+                              fileStatus={file.status}
+                            />
+                          </div>
+                          {file.processing_error ? (
+                            <p className="mt-1 max-w-xs truncate text-[11px] text-amber-800">
+                              {file.processing_error}
+                            </p>
+                          ) : null}
+                        </td>
                         <td className="px-5 py-3.5 text-xs text-vault-body">
                           {formatBytes(file.size_bytes)}
                         </td>
@@ -394,6 +504,7 @@ export function FilesPage() {
                             file={file}
                             onViewDetails={setDetailTarget}
                             onDownload={(target) => void handleDownload(target)}
+                            onShare={setShareTarget}
                             onRename={setRenameTarget}
                             onMove={setMoveTarget}
                             onDelete={setDeleteTarget}
@@ -439,24 +550,35 @@ export function FilesPage() {
       )}
 
       {accessToken ? (
-        <FileModals
-          accessToken={accessToken}
-          detailTarget={detailTarget}
-          renameTarget={renameTarget}
-          moveTarget={moveTarget}
-          deleteTarget={deleteTarget}
-          onCloseAll={() => {
-            setDetailTarget(null);
-            setRenameTarget(null);
-            setMoveTarget(null);
-            setDeleteTarget(null);
-          }}
-          onFileChanged={() => void loadFiles()}
-          onFileDeleted={() => {
-            void loadFiles();
-            void reloadProfile();
-          }}
-        />
+        <>
+          <FileModals
+            accessToken={accessToken}
+            detailTarget={detailTarget}
+            renameTarget={renameTarget}
+            moveTarget={moveTarget}
+            deleteTarget={deleteTarget}
+            onCloseAll={() => {
+              setDetailTarget(null);
+              setRenameTarget(null);
+              setMoveTarget(null);
+              setDeleteTarget(null);
+            }}
+            onFileChanged={() => void loadFiles()}
+            onFileDeleted={() => {
+              void loadFiles();
+              void reloadProfile();
+            }}
+          />
+          <CreateShareDialog
+            open={shareTarget !== null}
+            accessToken={accessToken}
+            initialFile={shareTarget}
+            onClose={() => setShareTarget(null)}
+            onShareCreated={(created) => {
+              setActionNotice(`Created share link for "${created.share.filename}".`);
+            }}
+          />
+        </>
       ) : null}
     </div>
   );

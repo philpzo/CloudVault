@@ -7,6 +7,7 @@ import {
   FolderPlus,
   HardDrive,
   Link2,
+  ShieldAlert,
   ShieldCheck,
   Upload,
 } from "lucide-react";
@@ -24,57 +25,103 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PREVIEW_QUOTA_BYTES } from "@/data/demoPreview";
 import { useAuth } from "@/hooks/useAuth";
 import type { AppShellContext } from "@/layouts/AppShellLayout";
-import { fetchUserFiles } from "@/services/fileService";
-import type { FileRecordItem } from "@/types/api";
+import {
+  fetchDashboardRecentFiles,
+  fetchDashboardStorage,
+  fetchDashboardSummary,
+} from "@/services/dashboardService";
+import type {
+  DashboardStorageResponse,
+  DashboardSummaryResponse,
+  FileRecordItem,
+} from "@/types/api";
 import { formatBytes } from "@/utils/format";
+
+const CATEGORY_META: Record<string, { label: string; barClass: string }> = {
+  documents: { label: "Documents", barClass: "bg-navy-900" },
+  images: { label: "Images", barClass: "bg-electric-500" },
+  archives: { label: "Archives", barClass: "bg-indigo-500" },
+  code: { label: "Code & Config", barClass: "bg-emerald-500" },
+};
 
 export function DashboardPage() {
   const { accessToken } = useAuth();
-  const { user, openModuleDialog, healthState, healthData, refreshHealth } =
+  const { user, healthState, healthData, refreshHealth } =
     useOutletContext<AppShellContext>();
 
+  const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
+  const [storage, setStorage] = useState<DashboardStorageResponse | null>(null);
   const [recentFiles, setRecentFiles] = useState<FileRecordItem[]>([]);
-  const [filesLoading, setFilesLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!accessToken) return;
     const controller = new AbortController();
-    setFilesLoading(true);
-    fetchUserFiles(accessToken, controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) {
-          setRecentFiles(res.items);
-        }
+    setIsLoading(true);
+    setLoadError(null);
+
+    Promise.all([
+      fetchDashboardSummary(accessToken, controller.signal),
+      fetchDashboardStorage(accessToken, controller.signal),
+      fetchDashboardRecentFiles(accessToken, 6, controller.signal),
+    ])
+      .then(([summaryRes, storageRes, recentRes]) => {
+        if (controller.signal.aborted) return;
+        setSummary(summaryRes);
+        setStorage(storageRes);
+        setRecentFiles(recentRes.items);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setRecentFiles([]);
-        }
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setLoadError(
+          err instanceof Error ? err.message : "Failed to load dashboard analytics.",
+        );
       })
       .finally(() => {
         if (!controller.signal.aborted) {
-          setFilesLoading(false);
+          setIsLoading(false);
         }
       });
+
     return () => controller.abort();
   }, [accessToken]);
 
-  const quotaMaxBytes = user.storage_quota?.max_storage_bytes ?? PREVIEW_QUOTA_BYTES;
-  const usedBytes = user.storage_quota?.used_storage_bytes ?? 0;
-  const usedPercent = quotaMaxBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaMaxBytes) * 100)) : 0;
+  const quotaMaxBytes =
+    storage?.max_bytes ??
+    summary?.storage_max_bytes ??
+    user.storage_quota?.max_storage_bytes ??
+    PREVIEW_QUOTA_BYTES;
+  const usedBytes =
+    storage?.used_bytes ??
+    summary?.storage_used_bytes ??
+    user.storage_quota?.used_storage_bytes ??
+    0;
+  const availableBytes =
+    storage?.available_bytes ??
+    summary?.storage_available_bytes ??
+    Math.max(0, quotaMaxBytes - usedBytes);
+  const usedPercent =
+    storage?.usage_percent ??
+    (quotaMaxBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaMaxBytes) * 100)) : 0);
 
-  const docBytes = recentFiles
-    .filter((f) => f.category === "documents" || f.category === "code")
-    .reduce((sum, f) => sum + f.size_bytes, 0);
-  const mediaBytes = recentFiles
-    .filter((f) => f.category === "images")
-    .reduce((sum, f) => sum + f.size_bytes, 0);
-  const archiveBytes = recentFiles
-    .filter((f) => f.category === "archives")
-    .reduce((sum, f) => sum + f.size_bytes, 0);
+  const categories = storage?.categories ?? [
+    { category: "documents", file_count: 0, total_bytes: 0 },
+    { category: "images", file_count: 0, total_bytes: 0 },
+    { category: "archives", file_count: 0, total_bytes: 0 },
+    { category: "code", file_count: 0, total_bytes: 0 },
+  ];
+
+  const securityAlerts = summary?.security_alerts_count ?? 0;
 
   return (
     <div className="space-y-6">
+      {loadError ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {loadError}
+        </div>
+      ) : null}
+
       {/* Top KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
@@ -82,7 +129,11 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-vault-muted">Backend API Status</span>
               <Badge variant={healthState === "online" ? "success" : "warning"}>
-                {healthState === "online" ? "Live" : healthState === "checking" ? "Checking" : "Offline"}
+                {healthState === "online"
+                  ? "Live"
+                  : healthState === "checking"
+                    ? "Checking"
+                    : "Offline"}
               </Badge>
             </div>
             <p className="mt-3 text-xl font-bold text-navy-900">
@@ -93,13 +144,13 @@ export function DashboardPage() {
                   : "Unreachable"}
             </p>
             <div className="mt-2 flex items-center justify-between text-xs text-vault-muted">
-              <span className="font-mono">/api/v1/health</span>
+              <span>DB: {healthData?.database ?? "connected"}</span>
               <button
                 type="button"
                 onClick={() => void refreshHealth()}
-                className="font-medium text-electric-600 hover:text-electric-700"
+                className="font-semibold text-electric-600 hover:underline"
               >
-                Re-check
+                Refresh
               </button>
             </div>
           </CardContent>
@@ -108,16 +159,17 @@ export function DashboardPage() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-vault-muted">Stored Objects</span>
-              <Badge variant={recentFiles.length > 0 ? "success" : "neutral"}>
-                {recentFiles.length > 0 ? "MinIO Active" : "Empty"}
+              <span className="text-xs font-medium text-vault-muted">Files &amp; Folders</span>
+              <Badge variant={(summary?.total_files ?? 0) > 0 ? "accent" : "neutral"}>
+                {(summary?.total_files ?? 0) > 0 ? "Indexed" : "Empty"}
               </Badge>
             </div>
             <p className="mt-3 text-xl font-bold text-navy-900">
-              {recentFiles.length}
+              {summary?.total_files ?? 0} files · {summary?.total_folders ?? 0} folders
             </p>
             <p className="mt-2 text-xs text-vault-muted">
-              Private bucket: <span className="font-mono">cloudvault-private</span>
+              7d activity: {summary?.recent_uploads_count ?? 0} uploads ·{" "}
+              {summary?.recent_downloads_count ?? 0} downloads
             </p>
           </CardContent>
         </Card>
@@ -125,12 +177,16 @@ export function DashboardPage() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-vault-muted">Active Share Links</span>
-              <Badge variant="neutral">Module 5</Badge>
+              <span className="text-xs font-medium text-vault-muted">Share Links</span>
+              <Badge variant={(summary?.active_shares ?? 0) > 0 ? "success" : "neutral"}>
+                {(summary?.active_shares ?? 0) > 0 ? "Active" : "None"}
+              </Badge>
             </div>
-            <p className="mt-3 text-xl font-bold text-navy-900">0</p>
+            <p className="mt-3 text-xl font-bold text-navy-900">
+              {summary?.active_shares ?? 0} active
+            </p>
             <p className="mt-2 text-xs text-vault-muted">
-              Expiring &amp; revocable links activate in later modules
+              {summary?.expired_shares ?? 0} expired · {summary?.revoked_shares ?? 0} revoked
             </p>
           </CardContent>
         </Card>
@@ -138,27 +194,34 @@ export function DashboardPage() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-vault-muted">Zero-Trust Posture</span>
-              <Badge variant="success">Authenticated</Badge>
+              <span className="text-xs font-medium text-vault-muted">Security Audit (7d)</span>
+              <Badge variant={securityAlerts > 0 ? "warning" : "success"}>
+                {securityAlerts > 0 ? `${securityAlerts} Alerts` : "Clean"}
+              </Badge>
             </div>
-            <p className="mt-3 truncate text-xl font-bold text-navy-900">
-              {user.full_name}
+            <p className="mt-3 flex items-center gap-2 truncate text-xl font-bold text-navy-900">
+              {securityAlerts > 0 ? (
+                <ShieldAlert className="h-5 w-5 text-amber-600" />
+              ) : (
+                <ShieldCheck className="h-5 w-5 text-emerald-600" />
+              )}
+              {securityAlerts} denied / warnings
             </p>
             <p className="mt-2 truncate text-xs text-vault-muted">
-              Argon2id + JWT + Private MinIO S3
+              Account: {user.email}
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Main Split: Storage Usage + Quick Actions */}
+      {/* Main Split: Storage Utilization + Activity & Quick Actions */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
               <CardTitle>Storage Utilization</CardTitle>
               <CardDescription>
-                Real-time usage enforced against your PostgreSQL quota record
+                Authoritative usage calculated from active PostgreSQL file records
               </CardDescription>
             </div>
             <Badge variant="success">{formatBytes(usedBytes)} Used</Badge>
@@ -170,120 +233,135 @@ export function DashboardPage() {
                   {formatBytes(usedBytes)}
                 </span>
                 <span className="ml-2 text-xs text-vault-muted">
-                  of {formatBytes(quotaMaxBytes)} allocated quota
+                  of {formatBytes(quotaMaxBytes)} allocated ({formatBytes(availableBytes)} available)
                 </span>
               </div>
               <span className="text-xs font-semibold text-navy-900">{usedPercent}%</span>
             </div>
 
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-porcelain-200">
-              {quotaMaxBytes > 0 ? (
-                <>
-                  <div
-                    style={{ width: `${(docBytes / quotaMaxBytes) * 100}%` }}
-                    className="bg-navy-900"
-                    title={`Documents & Code: ${formatBytes(docBytes)}`}
-                  />
-                  <div
-                    style={{ width: `${(mediaBytes / quotaMaxBytes) * 100}%` }}
-                    className="bg-electric-500"
-                    title={`Images: ${formatBytes(mediaBytes)}`}
-                  />
-                  <div
-                    style={{ width: `${(archiveBytes / quotaMaxBytes) * 100}%` }}
-                    className="bg-indigo-500"
-                    title={`Archives: ${formatBytes(archiveBytes)}`}
-                  />
-                </>
-              ) : null}
+              {quotaMaxBytes > 0
+                ? categories.map((cat) => {
+                    const meta = CATEGORY_META[cat.category] ?? {
+                      label: cat.category,
+                      barClass: "bg-slate-500",
+                    };
+                    const widthPct = (cat.total_bytes / quotaMaxBytes) * 100;
+                    if (widthPct <= 0) return null;
+                    return (
+                      <div
+                        key={cat.category}
+                        style={{ width: `${Math.max(widthPct, 1)}%` }}
+                        className={meta.barClass}
+                        title={`${meta.label}: ${formatBytes(cat.total_bytes)} (${cat.file_count} files)`}
+                      />
+                    );
+                  })
+                : null}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-vault-border bg-porcelain-50 p-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-navy-900" />
-                  <span className="text-xs font-medium text-navy-900">Documents &amp; Code</span>
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-navy-900">
-                  {formatBytes(docBytes)}
-                </p>
-              </div>
-              <div className="rounded-lg border border-vault-border bg-porcelain-50 p-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-electric-500" />
-                  <span className="text-xs font-medium text-navy-900">Images</span>
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-navy-900">
-                  {formatBytes(mediaBytes)}
-                </p>
-              </div>
-              <div className="rounded-lg border border-vault-border bg-porcelain-50 p-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" />
-                  <span className="text-xs font-medium text-navy-900">Archives</span>
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-navy-900">
-                  {formatBytes(archiveBytes)}
-                </p>
-              </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {categories.map((cat) => {
+                const meta = CATEGORY_META[cat.category] ?? {
+                  label: cat.category,
+                  barClass: "bg-slate-500",
+                };
+                return (
+                  <div
+                    key={cat.category}
+                    className="rounded-lg border border-vault-border bg-porcelain-50 p-3"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={`h-2.5 w-2.5 rounded-sm ${meta.barClass}`} />
+                      <span className="text-xs font-medium text-navy-900">{meta.label}</span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-semibold text-navy-900">
+                      {formatBytes(cat.total_bytes)}
+                    </p>
+                    <p className="text-[11px] text-vault-muted">
+                      {cat.file_count} {cat.file_count === 1 ? "file" : "files"}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
 
         <Card className="lg:col-span-5">
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>
-              Direct MinIO uploads are live; folders and sharing arrive in Module 4+
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-2.5">
-            <Link to="/app/files" className="w-full">
-              <Button variant="primary" className="w-full justify-between">
-                <span className="inline-flex items-center gap-2">
-                  <Upload className="h-4 w-4" />
-                  Upload File to Private Bucket
-                </span>
-                <Badge variant="navy" className="border-navy-700 bg-navy-800 text-[10px]">
-                  Live
-                </Badge>
-              </Button>
-            </Link>
-
-            <Link to="/app/folders" className="w-full">
-              <Button variant="outline" className="w-full justify-between">
-                <span className="inline-flex items-center gap-2">
-                  <FolderPlus className="h-4 w-4 text-navy-800" />
-                  Manage Nested Folders
-                </span>
-                <Badge variant="success" className="text-[10px]">
-                  Live
-                </Badge>
-              </Button>
-            </Link>
-
-            <Button
-              variant="outline"
-              className="justify-between"
-              onClick={() => openModuleDialog("Create Share Link", "Module 5 (Sharing)")}
-            >
-              <span className="inline-flex items-center gap-2">
-                <Link2 className="h-4 w-4 text-electric-600" />
-                Generate Expiring Share Link
-              </span>
-              <span className="text-xs text-vault-muted">Module 5</span>
-            </Button>
-
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle>Recent Account Activity</CardTitle>
+              <CardDescription>
+                Latest audited actions recorded for your account
+              </CardDescription>
+            </div>
             <Link
-              to="/app/security"
-              className="flex items-center justify-between rounded-lg border border-vault-border bg-porcelain-50 px-4 py-2.5 text-sm font-medium text-navy-900 transition-colors hover:bg-porcelain-100"
+              to="/app/activity"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-electric-600 hover:text-electric-700"
             >
-              <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-electric-600" />
-                Review Security Posture
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-vault-muted" />
+              Full Audit Log
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isLoading ? (
+              <LoadingState label="Loading recent audit events..." rows={2} />
+            ) : summary && summary.recent_activity.length > 0 ? (
+              <ul className="space-y-2.5">
+                {summary.recent_activity.slice(0, 4).map((event) => (
+                  <li
+                    key={event.id}
+                    className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-navy-900">
+                        {event.action}
+                      </span>
+                      <Badge
+                        variant={
+                          event.outcome === "denied"
+                            ? "danger"
+                            : event.outcome === "warning"
+                              ? "warning"
+                              : "neutral"
+                        }
+                      >
+                        {event.outcome ?? event.category}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 line-clamp-1 text-xs text-vault-muted">
+                      {event.detail}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-vault-muted">
+                No recent audit events recorded yet.
+              </p>
+            )}
+
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <Link to="/app/files" className="w-full">
+                <Button variant="primary" size="sm" className="w-full justify-center gap-1.5">
+                  <Upload className="h-3.5 w-3.5" />
+                  Upload
+                </Button>
+              </Link>
+              <Link to="/app/folders" className="w-full">
+                <Button variant="outline" size="sm" className="w-full justify-center gap-1.5">
+                  <FolderPlus className="h-3.5 w-3.5" />
+                  Folders
+                </Button>
+              </Link>
+              <Link to="/app/sharing" className="w-full">
+                <Button variant="outline" size="sm" className="w-full justify-center gap-1.5">
+                  <Link2 className="h-3.5 w-3.5" />
+                  Share
+                </Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -294,7 +372,7 @@ export function DashboardPage() {
           <div>
             <CardTitle>Recent Files</CardTitle>
             <CardDescription>
-              Verified objects stored in your private MinIO bucket
+              Latest active objects stored in your private MinIO bucket
             </CardDescription>
           </div>
           <Link
@@ -306,7 +384,7 @@ export function DashboardPage() {
           </Link>
         </CardHeader>
         <CardContent>
-          {filesLoading ? (
+          {isLoading ? (
             <LoadingState label="Loading recent files..." rows={2} />
           ) : recentFiles.length > 0 ? (
             <div className="overflow-x-auto">
@@ -314,13 +392,13 @@ export function DashboardPage() {
                 <thead>
                   <tr className="border-b border-vault-border text-xs text-vault-muted">
                     <th className="pb-2.5 font-medium">File Name</th>
-                    <th className="pb-2.5 font-medium">MIME Type</th>
+                    <th className="pb-2.5 font-medium">Category</th>
                     <th className="pb-2.5 font-medium">Size</th>
                     <th className="pb-2.5 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-vault-border/70">
-                  {recentFiles.slice(0, 5).map((file) => (
+                  {recentFiles.map((file) => (
                     <tr key={file.id} className="hover:bg-porcelain-50">
                       <td className="py-3 pr-4 font-medium text-navy-900">
                         <span className="inline-flex items-center gap-2">
@@ -329,7 +407,7 @@ export function DashboardPage() {
                         </span>
                       </td>
                       <td className="py-3 pr-4 font-mono text-xs text-vault-muted">
-                        {file.mime_type}
+                        {file.category} ({file.mime_type})
                       </td>
                       <td className="py-3 pr-4 text-xs text-vault-body">
                         {formatBytes(file.size_bytes)}

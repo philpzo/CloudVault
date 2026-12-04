@@ -68,8 +68,33 @@ class LocalS3ContractAdapter(StorageAdapter):
             raise RuntimeError("Object not found")
         return entry[0][:num_bytes]
 
+    def iter_object_chunks(self, object_key: str, chunk_size: int = 65536):
+        entry = self.objects.get(object_key)
+        if entry is None:
+            raise RuntimeError("Object not found")
+        data = entry[0]
+        for idx in range(0, len(data), chunk_size):
+            yield data[idx : idx + chunk_size]
+
     def delete_object(self, object_key: str) -> None:
         self.objects.pop(object_key, None)
+
+    def put_object(
+        self,
+        object_key: str,
+        data: bytes,
+        *,
+        content_type: str,
+    ) -> StoredObjectMetadata:
+        etag = hashlib.md5(data).hexdigest()
+        self.objects[object_key] = (data, content_type, etag)
+        return StoredObjectMetadata(
+            object_key=object_key,
+            size_bytes=len(data),
+            content_type=content_type,
+            etag=etag,
+            last_modified=datetime.now(timezone.utc),
+        )
 
     def generate_presigned_upload_url(
         self,

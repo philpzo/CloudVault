@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Uuid,
 )
@@ -78,6 +79,27 @@ class FileRecord(Base):
         index=True,
     )
     failure_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    processing_status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="queued",
+        index=True,
+    )
+    scan_status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="pending",
+        index=True,
+    )
+    processing_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    processing_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_task_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    thumbnail_object_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    image_width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    image_height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sha256_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
     upload_expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

@@ -1,0 +1,163 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  CloudVault AWS Serverless Migration Blueprint (Module 11 - Do not deploy without explicit approval).
+  Maps FastAPI -> Lambda + API Gateway HTTP API, MinIO -> S3 + KMS, React -> S3 + CloudFront,
+  Celery/Redis -> SQS + Worker Lambda, and Structured Logs -> CloudWatch.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: staging
+    AllowedValues: [staging, production]
+  FrontendDomainOrigin:
+    Type: String
+    Default: https://vault.example.com
+  DatabaseUrlSecretArn:
+    Type: String
+    Description: Secrets Manager ARN holding RDS PostgreSQL connection string
+  JwtSecretArn:
+    Type: String
+    Description: Secrets Manager ARN holding fallback JWT secret if IDENTITY_PROVIDER=local
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        APP_ENV: !Ref EnvironmentName
+        STORAGE_BACKEND: aws_s3
+        TASK_DISPATCH_BACKEND: sqs
+        LOG_DESTINATION: cloudwatch_json
+        AWS_S3_BUCKET_NAME: !Ref CloudVaultPrivateBucket
+        AWS_KMS_KEY_ID: !GetAtt CloudVaultStorageKey.Arn
+        AWS_S3_PRESIGNED_KMS_ENFORCED: "true"
+        AWS_SQS_QUEUE_URL: !Ref ProcessingQueue
+
+Resources:
+  CloudVaultStorageKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: CMK for CloudVault private S3 object SSE-KMS encryption
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableRootAccountKeyAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: "*"
+
+  CloudVaultPrivateBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub cloudvault-private-${EnvironmentName}-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt CloudVaultStorageKey.Arn
+            BucketKeyEnabled: true
+      VersioningConfiguration:
+        Status: Enabled
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - Content-Type
+              - x-amz-server-side-encryption
+              - x-amz-server-side-encryption-aws-kms-key-id
+            AllowedMethods: [PUT, GET, HEAD]
+            AllowedOrigins: [!Ref FrontendDomainOrigin]
+            MaxAge: 300
+
+  ProcessingDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub cloudvault-processing-dlq-${EnvironmentName}
+      KmsMasterKeyId: alias/aws/sqs
+      MessageRetentionPeriod: 1209600
+
+  ProcessingQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub cloudvault-processing-${EnvironmentName}
+      KmsMasterKeyId: alias/aws/sqs
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ProcessingDLQ.Arn
+        maxReceiveCount: 3
+
+  CloudVaultHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref EnvironmentName
+      CorsConfiguration:
+        AllowOrigins: [!Ref FrontendDomainOrigin]
+        AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - X-CSRF-Token
+          - X-Request-ID
+          - Accept
+        AllowCredentials: true
+
+  CloudVaultApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/cloudvault-api-${EnvironmentName}
+      RetentionInDays: 30
+
+  CloudVaultApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub cloudvault-api-${EnvironmentName}
+      CodeUri: ../../backend
+      Handler: app.lambda_handler.api_handler
+      Events:
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudVaultHttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+  CloudVaultWorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub cloudvault-worker-${EnvironmentName}
+      CodeUri: ../../backend
+      Handler: app.lambda_handler.sqs_worker_handler
+      Timeout: 120
+      MemorySize: 1024
+      Events:
+        ProcessingQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ProcessingQueue.Arn
+            BatchSize: 5
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+
+  CloudVaultFrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub cloudvault-web-${EnvironmentName}-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256

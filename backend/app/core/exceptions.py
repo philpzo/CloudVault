@@ -56,22 +56,33 @@ async def http_exception_handler(
     )
 
 
+def _sanitize_validation_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Strip raw submitted values ('input') so passwords or secrets are never echoed back."""
+    sanitized: list[dict[str, Any]] = []
+    for err in jsonable_encoder(errors):
+        if isinstance(err, dict):
+            cleaned = {k: v for k, v in err.items() if k != "input"}
+            sanitized.append(cleaned)
+    return sanitized
+
+
 async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    """Handle Pydantic/FastAPI request validation errors uniformly."""
+    """Handle Pydantic/FastAPI request validation errors uniformly without leaking inputs."""
+    safe_errors = _sanitize_validation_errors(exc.errors())
     logger.warning(
         "Validation error on %s %s: %s",
         request.method,
         request.url.path,
-        exc.errors(),
+        safe_errors,
     )
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content=_build_error_payload(
             code="VALIDATION_ERROR",
             message="Request validation failed",
-            details=jsonable_encoder(exc.errors()),
+            details=safe_errors,
         ),
     )
 

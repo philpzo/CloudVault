@@ -1,14 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import {
+  ProcessingStatusBadge,
+  ScanStatusBadge,
+} from "@/components/files/FileStatusBadges";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { ApiError } from "@/services/apiClient";
+import { ApiError, getApiBaseUrl } from "@/services/apiClient";
 import {
   deleteFile,
   fetchFileDetail,
+  reprocessFile,
   updateFileMetadata,
 } from "@/services/fileService";
 import { listFolders } from "@/services/folderService";
@@ -38,6 +43,8 @@ export function FileModals({
 }: FileModalsProps) {
   const [detailData, setDetailData] = useState<FileDetailItem | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [reprocessing, setReprocessing] = useState(false);
 
   const [newName, setNewName] = useState("");
   const [folders, setFolders] = useState<FolderSummary[]>([]);
@@ -50,6 +57,7 @@ export function FileModals({
     setModalError(null);
     if (detailTarget) {
       setDetailLoading(true);
+      setThumbnailUrl(null);
       fetchFileDetail(accessToken, detailTarget.id)
         .then((res) => setDetailData(res))
         .catch((err) => {
@@ -58,8 +66,49 @@ export function FileModals({
         .finally(() => setDetailLoading(false));
     } else {
       setDetailData(null);
+      setThumbnailUrl(null);
     }
   }, [accessToken, detailTarget]);
+
+  useEffect(() => {
+    if (!detailData?.thumbnail_available || !accessToken) return;
+    let revoked = false;
+    let objectUrl: string | null = null;
+    fetch(`${getApiBaseUrl()}/files/${detailData.id}/thumbnail`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!revoked && blob) {
+          objectUrl = URL.createObjectURL(blob);
+          setThumbnailUrl(objectUrl);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      revoked = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [accessToken, detailData?.id, detailData?.thumbnail_available]);
+
+  async function handleRetryProcessing() {
+    if (!detailData) return;
+    setReprocessing(true);
+    setModalError(null);
+    try {
+      await reprocessFile(accessToken, detailData.id);
+      const refreshed = await fetchFileDetail(accessToken, detailData.id);
+      setDetailData(refreshed);
+      onFileChanged();
+    } catch (err) {
+      setModalError(
+        err instanceof ApiError ? err.message : "Failed to retry file processing.",
+      );
+    } finally {
+      setReprocessing(false);
+    }
+  }
 
   useEffect(() => {
     setModalError(null);
@@ -160,12 +209,66 @@ export function FileModals({
           </div>
         ) : detailData ? (
           <div className="space-y-3 text-xs">
+            {thumbnailUrl ? (
+              <div className="flex justify-center rounded-lg border border-vault-border bg-porcelain-50 p-2">
+                <img
+                  src={thumbnailUrl}
+                  alt={`Thumbnail preview of ${detailData.original_filename}`}
+                  className="max-h-36 rounded object-contain"
+                />
+              </div>
+            ) : null}
+
             <div className="flex items-center justify-between rounded-lg border border-vault-border bg-porcelain-50 p-3">
               <span className="font-semibold text-navy-900">Storage Verification</span>
               <Badge variant={detailData.storage_exists ? "success" : "danger"}>
                 {detailData.storage_exists ? "Verified in MinIO" : "Missing Object"}
               </Badge>
             </div>
+
+            <div className="space-y-2 rounded-lg border border-vault-border bg-porcelain-50 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-navy-900">Async Processing</span>
+                <ProcessingStatusBadge
+                  status={detailData.processing_status}
+                  attempts={detailData.processing_attempts}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-navy-900">Malware Scan</span>
+                <ScanStatusBadge
+                  scanStatus={detailData.scan_status}
+                  fileStatus={detailData.status}
+                />
+              </div>
+              {detailData.processing_error ? (
+                <div className="rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900">
+                  {detailData.processing_error}
+                </div>
+              ) : null}
+              {detailData.status !== "quarantined" &&
+              (detailData.processing_status === "failed" ||
+                detailData.processing_status === "unavailable" ||
+                detailData.scan_status === "unavailable" ||
+                detailData.scan_status === "failed") ? (
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[11px] text-vault-muted">
+                    Attempts: {detailData.processing_attempts ?? 0}
+                    {detailData.last_task_id ? ` · Task ${detailData.last_task_id.slice(0, 8)}...` : ""}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleRetryProcessing()}
+                    isLoading={reprocessing}
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    Retry Processing
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+
             <div className="space-y-2 rounded-lg border border-vault-border p-3">
               <div className="flex justify-between gap-2">
                 <span className="text-vault-muted">Location</span>
@@ -183,6 +286,22 @@ export function FileModals({
                   {formatBytes(detailData.size_bytes)}
                 </span>
               </div>
+              {detailData.image_width && detailData.image_height ? (
+                <div className="flex justify-between gap-2">
+                  <span className="text-vault-muted">Dimensions</span>
+                  <span className="font-mono text-navy-900">
+                    {detailData.image_width} x {detailData.image_height} px
+                  </span>
+                </div>
+              ) : null}
+              {detailData.sha256_checksum ? (
+                <div className="flex justify-between gap-2">
+                  <span className="text-vault-muted">SHA-256</span>
+                  <span className="truncate font-mono text-navy-900">
+                    {detailData.sha256_checksum}
+                  </span>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-2">
                 <span className="text-vault-muted">Uploaded</span>
                 <span className="text-navy-900">

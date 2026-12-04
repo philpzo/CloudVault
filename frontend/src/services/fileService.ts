@@ -7,8 +7,10 @@ import type {
   FileDetailItem,
   FileListResponse,
   FileRecordItem,
+  MaintenanceRunResponse,
   UploadUrlPayload,
   UploadUrlResponse,
+  WorkerStatusResponse,
 } from "@/types/api";
 
 export interface FetchFilesParams {
@@ -192,5 +194,35 @@ export async function fetchUserActivities(
     method: "GET",
     accessToken,
     signal,
+  });
+}
+
+export async function reprocessFile(
+  accessToken: string,
+  fileId: string,
+): Promise<FileRecordItem> {
+  return apiRequest<FileRecordItem>(`/files/${fileId}/reprocess`, {
+    method: "POST",
+    accessToken,
+  });
+}
+
+export async function fetchWorkerStatus(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<WorkerStatusResponse> {
+  return apiRequest<WorkerStatusResponse>("/jobs/worker-status", {
+    method: "GET",
+    accessToken,
+    signal,
+  });
+}
+
+export async function runWorkspaceMaintenance(
+  accessToken: string,
+): Promise<MaintenanceRunResponse> {
+  return apiRequest<MaintenanceRunResponse>("/jobs/maintenance/run", {
+    method: "POST",
+    accessToken,
   });
 }

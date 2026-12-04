@@ -1,0 +1,66 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudVaultApiCloudWatchLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:${AWS_REGION}:${AWS_ACCOUNT_ID}:log-group:/aws/lambda/cloudvault-api-*:log-stream:*"
+    },
+    {
+      "Sid": "CloudVaultS3BucketHeadAndList",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::cloudvault-private-${ENVIRONMENT}-${AWS_ACCOUNT_ID}"
+    },
+    {
+      "Sid": "CloudVaultS3LeastPrivilegeObjectAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::cloudvault-private-${ENVIRONMENT}-${AWS_ACCOUNT_ID}/*"
+    },
+    {
+      "Sid": "CloudVaultKmsStorageKeyAccessViaS3Only",
+      "Effect": "Allow",
+      "Action": [
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "kms:DescribeKey"
+      ],
+      "Resource": "arn:aws:kms:${AWS_REGION}:${AWS_ACCOUNT_ID}:key/${KMS_KEY_ID}",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "s3.${AWS_REGION}.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "CloudVaultSqsTaskEnqueue",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage"
+      ],
+      "Resource": "arn:aws:sqs:${AWS_REGION}:${AWS_ACCOUNT_ID}:cloudvault-processing-${ENVIRONMENT}"
+    },
+    {
+      "Sid": "CloudVaultScopedSecretsRead",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": "arn:aws:secretsmanager:${AWS_REGION}:${AWS_ACCOUNT_ID}:secret:cloudvault/${ENVIRONMENT}/*"
+    }
+  ]
+}

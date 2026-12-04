@@ -77,8 +77,17 @@ Stores private object metadata, folder placement (`folder_id`), category, declar
 | `declared_size_bytes` | `BIGINT` | `NOT NULL`, `CHECK (> 0)` | Client-declared size |
 | `actual_size_bytes` | `BIGINT` | `NULLABLE`, `CHECK (> 0)` | Verified MinIO `ContentLength` |
 | `etag` | `VARCHAR(128)` | `NULLABLE` | Object storage ETag |
-| `status` | `VARCHAR(32)` | `NOT NULL`, `INDEX (ix_files_status)` | `pending`, `active`, `failed`, `deleted` |
-| `failure_reason` | `VARCHAR(255)` | `NULLABLE` | Populated if verification or upload fails |
+| `status` | `VARCHAR(32)` | `NOT NULL`, `INDEX (ix_files_status)` | `pending`, `active`, `quarantined`, `failed`, `deleted` |
+| `failure_reason` | `VARCHAR(255)` | `NULLABLE` | Populated if verification, upload, or malware scan fails |
+| `processing_status` | `VARCHAR(32)` | `NOT NULL`, `INDEX (ix_files_processing_status)` | `queued`, `processing`, `completed`, `failed`, `unavailable` |
+| `scan_status` | `VARCHAR(32)` | `NOT NULL`, `INDEX (ix_files_scan_status)` | `pending`, `scanning`, `clean`, `infected`, `unavailable`, `failed` |
+| `processing_error` | `VARCHAR(500)` | `NULLABLE` | Worker/scan failure or unavailable message |
+| `processing_attempts` | `INTEGER` | `NOT NULL` | Retry/execution counter |
+| `last_task_id` | `VARCHAR(128)` | `NULLABLE` | Celery task UUID |
+| `processed_at` / `scanned_at` | `TIMESTAMPTZ` | `NULLABLE` | Async inspection & scan completion timestamps |
+| `thumbnail_object_key` | `VARCHAR(512)` | `NULLABLE` | Private MinIO object key (`thumbnails/<user>/<file>.png`) |
+| `image_width` / `image_height` | `INTEGER` | `NULLABLE` | Extracted image pixel dimensions |
+| `sha256_checksum` | `VARCHAR(64)` | `NULLABLE` | Verified SHA-256 hex digest of stored object |
 | `upload_expires_at` | `TIMESTAMPTZ` | `NOT NULL` | Presigned upload expiry |
 | `created_at` / `updated_at` | `TIMESTAMPTZ` | `NOT NULL` | UTC timestamps |
 | `completed_at` | `TIMESTAMPTZ` | `NULLABLE` | UTC activation timestamp |
@@ -102,7 +111,27 @@ Stores explicit zero-trust permission grants (`read`, `upload`, `download`, `ren
 
 Composite lookup index: `ix_resource_permissions_lookup (grantee_user_id, resource_type, resource_id, action, is_active)`.
 
-### 1.7 `activity_logs`
+### 1.7 `shares` (Module 6)
+Stores expiring, immediately revocable share links using SHA-256 hashes of cryptographically random tokens (raw tokens are never persisted).
+
+| Column | Type | Constraints / Indexes | Notes |
+|---|---|---|---|
+| `id` | `UUID` | `PRIMARY KEY` | Share ID |
+| `file_id` | `UUID` | `NOT NULL`, `FK -> files.id ON DELETE CASCADE`, `INDEX` | Target file |
+| `owner_id` | `UUID` | `NOT NULL`, `FK -> users.id ON DELETE CASCADE`, `INDEX` | Share creator |
+| `token_hash` | `VARCHAR(64)` | `NOT NULL`, `UNIQUE`, `INDEX (ix_shares_token_hash)` | SHA-256 hex digest of raw token |
+| `token_prefix` | `VARCHAR(16)` | `NOT NULL` | Masked UI display prefix |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL` | UTC creation timestamp |
+| `expires_at` | `TIMESTAMPTZ` | `NOT NULL`, `INDEX (ix_shares_expires_at)` | Expiration timestamp |
+| `revoked_at` | `TIMESTAMPTZ` | `NULLABLE` | Populated immediately on revocation |
+| `recipient_email` | `VARCHAR(320)` | `NULLABLE`, `INDEX (ix_shares_recipient_email)` | Optional normalized recipient restriction |
+| `access_count` | `INTEGER` | `NOT NULL` | Incremented on validated proxy download |
+| `last_accessed_at` | `TIMESTAMPTZ` | `NULLABLE` | Timestamp of latest download |
+| `status` | `VARCHAR(24)` | `NOT NULL`, `INDEX (ix_shares_status)` | `active`, `expired`, `revoked` |
+
+Composite index: `ix_shares_owner_status (owner_id, status)`.
+
+### 1.8 `activity_logs`
 Records file upload, access, permission changes, denied attempts, and suspicious repeated-failure alerts (`outcome`: `success`, `denied`, `warning`; `ip_address`; `request_id`).
 Records file upload and security verification events per user.
 

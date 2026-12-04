@@ -287,13 +287,20 @@ def update_folder(
 
     folder.name = target_name
     folder.parent_id = target_parent_id
+    folder_action = (
+        "folder_moved"
+        if update_parent and new_name is None
+        else "folder_renamed"
+        if new_name is not None and not update_parent
+        else "folder_updated"
+    )
     record_security_event(
         db,
         user_id=actor.id,
         category="access",
-        action="folder_updated",
+        action=folder_action,
         outcome="success",
-        detail=f"Updated folder '{folder.name}'.",
+        detail=f"Updated folder '{folder.name}' ({folder_action}).",
         ip_address=ip_address,
     )
     db.refresh(folder)

@@ -122,6 +122,51 @@ describe("CloudVault Module 2 Auth, Protected Routes & UI", () => {
             }),
           };
         }
+        if (url.includes("/dashboard/summary")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              total_files: 0,
+              total_folders: 0,
+              storage_used_bytes: 0,
+              storage_max_bytes: 5368709120,
+              storage_available_bytes: 5368709120,
+              active_shares: 0,
+              expired_shares: 0,
+              revoked_shares: 0,
+              recent_uploads_count: 0,
+              recent_downloads_count: 0,
+              security_alerts_count: 0,
+              recent_activity: [],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/storage")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              used_bytes: 0,
+              max_bytes: 5368709120,
+              available_bytes: 5368709120,
+              usage_percent: 0,
+              categories: [
+                { category: "documents", file_count: 0, total_bytes: 0 },
+                { category: "images", file_count: 0, total_bytes: 0 },
+                { category: "archives", file_count: 0, total_bytes: 0 },
+                { category: "code", file_count: 0, total_bytes: 0 },
+              ],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/recent-files")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ items: [] }),
+          };
+        }
         return {
           ok: false,
           status: 404,
@@ -184,6 +229,75 @@ describe("CloudVault Module 2 Auth, Protected Routes & UI", () => {
               token_type: "bearer",
               expires_in: 900,
               user: MOCK_USER,
+            }),
+          };
+        }
+        if (url.includes("/dashboard/summary")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              total_files: 0,
+              total_folders: 0,
+              storage_used_bytes: 0,
+              storage_max_bytes: 5368709120,
+              storage_available_bytes: 5368709120,
+              active_shares: 0,
+              expired_shares: 0,
+              revoked_shares: 0,
+              recent_uploads_count: 0,
+              recent_downloads_count: 0,
+              security_alerts_count: 0,
+              recent_activity: [],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/storage")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              used_bytes: 0,
+              max_bytes: 5368709120,
+              available_bytes: 5368709120,
+              usage_percent: 0,
+              categories: [],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/recent-files")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ items: [] }),
+          };
+        }
+        if (url.endsWith("/jobs/worker-status")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              celery_broker_configured: false,
+              celery_worker_online: false,
+              celery_workers: [],
+              clamav_enabled: false,
+              clamav_installed: false,
+              clamav_reachable: false,
+              clamav_mode: "none",
+              clamav_detail: "ClamAV scanning is disabled in configuration.",
+            }),
+          };
+        }
+        if (url.includes("/activity")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: [],
+              total: 0,
+              page: 1,
+              page_size: 50,
+              total_pages: 1,
             }),
           };
         }

@@ -5,6 +5,7 @@ import {
   Info,
   MoreVertical,
   Pencil,
+  Share2,
   Trash2,
 } from "lucide-react";
 import type { FileRecordItem } from "@/types/api";
@@ -13,6 +14,7 @@ interface FileActionsMenuProps {
   file: FileRecordItem;
   onViewDetails: (file: FileRecordItem) => void;
   onDownload: (file: FileRecordItem) => void;
+  onShare?: (file: FileRecordItem) => void;
   onRename: (file: FileRecordItem) => void;
   onMove: (file: FileRecordItem) => void;
   onDelete: (file: FileRecordItem) => void;
@@ -22,6 +24,7 @@ export function FileActionsMenu({
   file,
   onViewDetails,
   onDownload,
+  onShare,
   onRename,
   onMove,
   onDelete,
@@ -88,6 +91,17 @@ export function FileActionsMenu({
             <Download className="h-3.5 w-3.5" />
             Download
           </button>
+          {onShare ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => runAction(onShare)}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-vault-body hover:bg-porcelain-50 hover:text-navy-900"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Share Link
+            </button>
+          ) : null}
           <button
             type="button"
             role="menuitem"

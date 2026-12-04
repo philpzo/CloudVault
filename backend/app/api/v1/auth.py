@@ -88,17 +88,20 @@ def _clear_auth_cookies(*, response: Response, settings: Settings) -> None:
 )
 async def register(
     payload: RegisterRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthTokenResponse:
     """Create a user account, allocate storage quota, and start an authenticated session."""
+    client_ip = request.client.host if request.client else None
     issued = register_user(
         db=db,
         full_name=payload.full_name,
         email=str(payload.email),
         password=payload.password,
         settings=settings,
+        ip_address=client_ip,
     )
     _set_auth_cookies(
         response=response,
@@ -120,16 +123,19 @@ async def register(
 )
 async def login(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthTokenResponse:
     """Authenticate an existing user and issue short-lived access + HttpOnly refresh cookie."""
+    client_ip = request.client.host if request.client else None
     issued = authenticate_user(
         db=db,
         email=str(payload.email),
         password=payload.password,
         settings=settings,
+        ip_address=client_ip,
     )
     _set_auth_cookies(
         response=response,
@@ -147,6 +153,7 @@ async def login(
     "/refresh",
     response_model=AuthTokenResponse,
     summary="Rotate refresh session and issue a new access token",
+    dependencies=[Depends(enforce_auth_rate_limit)],
 )
 async def refresh(
     request: Request,
@@ -210,7 +217,11 @@ async def logout(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="CSRF validation failed.",
             )
-        revoke_refresh_session(db=db, raw_refresh_token=raw_refresh)
+        revoke_refresh_session(
+            db=db,
+            raw_refresh_token=raw_refresh,
+            ip_address=request.client.host if request.client else None,
+        )
 
     _clear_auth_cookies(response=response, settings=settings)
     return LogoutResponse(message="Logged out successfully.")

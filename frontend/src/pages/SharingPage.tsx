@@ -1,5 +1,15 @@
-import { useOutletContext } from "react-router-dom";
-import { Clock, Link2, Plus, ShieldOff } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  Clock,
+  Eye,
+  Link2,
+  Mail,
+  Plus,
+  RefreshCw,
+  ShieldOff,
+} from "lucide-react";
+import { CreateShareDialog } from "@/components/sharing/CreateShareDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -9,149 +19,361 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
+import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PREVIEW_SHARES } from "@/data/demoPreview";
-import type { AppShellContext } from "@/layouts/AppShellLayout";
-import type { ShareLinkStatus } from "@/types/ui";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { useAuth } from "@/hooks/useAuth";
+import { ApiError } from "@/services/apiClient";
+import {
+  getShareDetail,
+  listShares,
+  revokeShareLink,
+} from "@/services/shareService";
+import type { ShareRecordItem } from "@/types/api";
+import { cn } from "@/utils/cn";
+import { formatBytes } from "@/utils/format";
+
+type ShareFilter = "all" | "active" | "expired" | "revoked";
 
 const STATUS_BADGE_MAP: Record<
-  ShareLinkStatus,
-  { label: string; variant: "success" | "warning" | "danger" | "neutral" }
+  ShareRecordItem["status"],
+  { label: string; variant: "success" | "neutral" | "danger" }
 > = {
   active: { label: "Active", variant: "success" },
-  expiring: { label: "Expiring Soon", variant: "warning" },
-  revoked: { label: "Revoked", variant: "danger" },
   expired: { label: "Expired", variant: "neutral" },
+  revoked: { label: "Revoked", variant: "danger" },
 };
 
 export function SharingPage() {
-  const { showPreviewData, openModuleDialog } = useOutletContext<AppShellContext>();
+  const { accessToken } = useAuth();
+  const [shares, setShares] = useState<ShareRecordItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<ShareFilter>("all");
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [detailShare, setDetailShare] = useState<ShareRecordItem | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  const loadShares = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!accessToken) return;
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await listShares(accessToken, signal);
+        if (!signal?.aborted) {
+          setShares(res.items);
+        }
+      } catch (err) {
+        if (signal?.aborted) return;
+        setError(err instanceof ApiError ? err.message : "Failed to load share links.");
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [accessToken],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadShares(controller.signal);
+    return () => controller.abort();
+  }, [loadShares]);
+
+  const activeCount = useMemo(
+    () => shares.filter((s) => s.status === "active").length,
+    [shares],
+  );
+  const expiredCount = useMemo(
+    () => shares.filter((s) => s.status === "expired").length,
+    [shares],
+  );
+  const revokedCount = useMemo(
+    () => shares.filter((s) => s.status === "revoked").length,
+    [shares],
+  );
+
+  const visibleShares = useMemo(() => {
+    if (filter === "all") return shares;
+    return shares.filter((s) => s.status === filter);
+  }, [shares, filter]);
+
+  async function handleInspectDetail(share: ShareRecordItem) {
+    if (!accessToken) return;
+    try {
+      const fresh = await getShareDetail(accessToken, share.id);
+      setDetailShare(fresh);
+    } catch {
+      setDetailShare(share);
+    }
+  }
+
+  async function handleRevoke(shareId: string) {
+    if (!accessToken) return;
+    setRevokingId(shareId);
+    setError(null);
+    try {
+      await revokeShareLink(accessToken, shareId);
+      await loadShares();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to revoke share link.");
+    } finally {
+      setRevokingId(null);
+    }
+  }
 
   return (
     <div className="space-y-5">
-      {/* Header & Lifecycle Legend */}
+      {/* Header & Actions */}
       <Card>
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-navy-900">
-              Share Link Lifecycle &amp; Controls
+              Controlled Share Links &amp; Expiry Management
             </h2>
             <p className="mt-1 text-xs text-vault-muted">
-              Tokens enforce TTL expiration, permission scoping, and instant zero-trust revocation.
+              Every download validates token hash, expiry, file availability, and revocation in real time.
             </p>
           </div>
-          <Button
-            size="md"
-            onClick={() => openModuleDialog("Create Share Link", "Module 4 (Sharing)")}
-          >
-            <Plus className="h-4 w-4" />
-            Create Share Link
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void loadShares()}
+              isLoading={isLoading}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh
+            </Button>
+            <Button size="md" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Create Share Link
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Expiry & Status Visualizations */}
+      {/* Live Status Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="border-b-0 pb-2">
             <div className="flex items-center justify-between">
-              <CardDescription>Active Windows</CardDescription>
+              <CardDescription>Active Links</CardDescription>
               <Badge variant="success">Active</Badge>
             </div>
-            <CardTitle className="text-xl">
-              {showPreviewData ? "1" : "0"}
-            </CardTitle>
+            <CardTitle className="text-xl">{activeCount}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="border-b-0 pb-2">
             <div className="flex items-center justify-between">
-              <CardDescription>Expiring &lt; 24h</CardDescription>
-              <Badge variant="warning">Expiring Soon</Badge>
+              <CardDescription>Expired Links</CardDescription>
+              <Badge variant="neutral">Expired</Badge>
             </div>
-            <CardTitle className="text-xl">
-              {showPreviewData ? "1" : "0"}
-            </CardTitle>
+            <CardTitle className="text-xl">{expiredCount}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="border-b-0 pb-2">
             <div className="flex items-center justify-between">
-              <CardDescription>Revoked / Disabled</CardDescription>
+              <CardDescription>Revoked Links</CardDescription>
               <Badge variant="danger">Revoked</Badge>
             </div>
-            <CardTitle className="text-xl">
-              {showPreviewData ? "1" : "0"}
-            </CardTitle>
+            <CardTitle className="text-xl">{revokedCount}</CardTitle>
           </CardHeader>
         </Card>
       </div>
 
-      {/* Shared Links List or Empty State */}
-      {showPreviewData ? (
+      {/* Filter Tabs */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-2 p-4">
+          <span className="mr-1 text-xs font-medium text-vault-muted">Status:</span>
+          {(["all", "active", "expired", "revoked"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setFilter(tab)}
+              className={cn(
+                "rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors",
+                filter === tab
+                  ? "border-navy-900 bg-navy-900 text-white"
+                  : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50",
+              )}
+            >
+              {tab}
+            </button>
+          ))}
+        </CardContent>
+      </Card>
+
+      {error ? (
+        <div
+          role="alert"
+          className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      {isLoading ? (
+        <LoadingState label="Loading share links..." rows={3} />
+      ) : visibleShares.length === 0 ? (
+        <EmptyState
+          icon={<Link2 className="h-5 w-5" />}
+          title={shares.length > 0 ? `No ${filter} share links` : "No share links created yet"}
+          badgeText={shares.length > 0 ? "Filtered" : "Ready"}
+          description="Create an expiring, optionally recipient-restricted share link for any uploaded file."
+          action={
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-3.5 w-3.5" />
+              Create Share Link
+            </Button>
+          }
+        />
+      ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Shared Links Layout Preview</CardTitle>
+            <CardTitle>Managed Share Links ({visibleShares.length})</CardTitle>
             <CardDescription>
-              Illustrative link token structure, expiration windows, and revocation states
+              Monitor access counts, expiry windows, and revoke links immediately
             </CardDescription>
           </CardHeader>
           <CardContent className="divide-y divide-vault-border/70 p-0">
-            {PREVIEW_SHARES.map((share) => {
+            {visibleShares.map((share) => {
               const badge = STATUS_BADGE_MAP[share.status];
               return (
                 <div
                   key={share.id}
                   className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-navy-900">
-                        {share.resourceName}
+                      <span className="truncate text-sm font-semibold text-navy-900">
+                        {share.filename}
                       </span>
                       <Badge variant={badge.variant}>{badge.label}</Badge>
-                      <Badge variant="preview">Sample</Badge>
+                      {share.recipient_email ? (
+                        <Badge variant="accent" className="gap-1">
+                          <Mail className="h-3 w-3" />
+                          {share.recipient_email}
+                        </Badge>
+                      ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-vault-muted">
-                      <span className="font-mono">{share.tokenPreview}</span>
-                      <span>{share.permission}</span>
+                      <span className="font-mono">{share.token_prefix}••••</span>
+                      <span>{share.access_count} accesses</span>
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        {share.expiresLabel}
+                        Expires {new Date(share.expires_at).toLocaleString()}
                       </span>
                     </div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={share.status === "revoked"}
-                    onClick={() => openModuleDialog("Revoke Share Link", "Module 4 (Sharing)")}
-                  >
-                    <ShieldOff className="h-3.5 w-3.5" />
-                    {share.status === "revoked" ? "Revoked" : "Revoke Link"}
-                  </Button>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleInspectDetail(share)}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Details
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={share.status !== "active" || revokingId === share.id}
+                      isLoading={revokingId === share.id}
+                      onClick={() => void handleRevoke(share.id)}
+                    >
+                      <ShieldOff className="h-3.5 w-3.5" />
+                      {share.status === "revoked" ? "Revoked" : "Revoke"}
+                    </Button>
+                  </div>
                 </div>
               );
             })}
           </CardContent>
         </Card>
-      ) : (
-        <EmptyState
-          icon={<Link2 className="h-5 w-5" />}
-          title="No active share links"
-          badgeText="Module 1 Empty State"
-          description="Generate time-limited, zero-trust sharing URLs with explicit permissions and instant revocation once the Sharing module is implemented."
-          action={
-            <Button
-              size="sm"
-              onClick={() => openModuleDialog("Create Share Link", "Module 4 (Sharing)")}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create Share Link
-            </Button>
-          }
-        />
       )}
+
+      {accessToken ? (
+        <CreateShareDialog
+          open={createOpen}
+          accessToken={accessToken}
+          onClose={() => setCreateOpen(false)}
+          onShareCreated={() => {
+            void loadShares();
+          }}
+        />
+      ) : null}
+
+      {/* Share Details Dialog */}
+      <Dialog
+        open={detailShare !== null}
+        onClose={() => setDetailShare(null)}
+        title="Share Link Details"
+        description={detailShare?.filename}
+        footer={
+          <Button size="sm" onClick={() => setDetailShare(null)}>
+            Close
+          </Button>
+        }
+      >
+        {detailShare ? (
+          <div className="space-y-2.5 rounded-lg border border-vault-border bg-porcelain-50 p-3.5 text-xs">
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">Status</span>
+              <Badge variant={STATUS_BADGE_MAP[detailShare.status].variant}>
+                {STATUS_BADGE_MAP[detailShare.status].label}
+              </Badge>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">Token Prefix</span>
+              <span className="font-mono text-navy-900">{detailShare.token_prefix}••••</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">File Size</span>
+              <span className="text-navy-900">{formatBytes(detailShare.size_bytes)}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">Access Count</span>
+              <span className="font-semibold text-navy-900">{detailShare.access_count}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">Last Accessed</span>
+              <span className="text-navy-900">
+                {detailShare.last_accessed_at
+                  ? new Date(detailShare.last_accessed_at).toLocaleString()
+                  : "Never"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">Recipient Restriction</span>
+              <span className="text-navy-900">
+                {detailShare.recipient_email ?? "Any bearer of link"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">Expires At</span>
+              <span className="text-navy-900">
+                {new Date(detailShare.expires_at).toLocaleString()}
+              </span>
+            </div>
+            {detailShare.revoked_at ? (
+              <div className="flex justify-between gap-2">
+                <span className="text-vault-muted">Revoked At</span>
+                <span className="text-red-700">
+                  {new Date(detailShare.revoked_at).toLocaleString()}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

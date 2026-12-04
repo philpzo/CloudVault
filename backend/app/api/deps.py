@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.adapters.storage import StorageAdapter, get_minio_storage_adapter
+from app.adapters.storage import StorageAdapter, get_storage_adapter_for_settings
 from app.core.config import Settings, get_settings
 from app.core.security import TokenValidationError, decode_access_token
 from app.database.session import get_db
@@ -91,6 +91,33 @@ def get_current_user(
     return user
 
 
-def get_storage_adapter() -> StorageAdapter:
-    """Provide the configured object storage adapter (MinIO locally)."""
-    return get_minio_storage_adapter()
+def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> User | None:
+    """Resolve an optional Bearer JWT for recipient-restricted public endpoints."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials, settings)
+        user_id = uuid.UUID(str(payload["sub"]))
+    except (TokenValidationError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    user = db.scalar(select(User).where(User.id == user_id))
+    if user is None or user.account_status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authenticated account is unavailable.",
+        )
+    return user
+
+
+def get_storage_adapter(settings: Settings = Depends(get_settings)) -> StorageAdapter:
+    """Provide the configured object storage adapter ('minio' locally, 'aws_s3' on AWS)."""
+    return get_storage_adapter_for_settings(settings)

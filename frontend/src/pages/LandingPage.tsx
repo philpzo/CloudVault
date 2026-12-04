@@ -98,7 +98,7 @@ export function LandingPage() {
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-12 lg:items-center lg:px-8">
           <div className="lg:col-span-7">
             <Badge variant="accent" className="mb-4">
-              Module 5 • Zero-Trust Authorization &amp; Security Enforcement
+              Local Release v1.0 • Zero-Trust Private Cloud Vault
             </Badge>
 
             <h1 className="text-3xl font-bold tracking-tight text-navy-900 sm:text-4xl lg:text-[2.65rem] lg:leading-[1.15]">

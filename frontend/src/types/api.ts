@@ -90,6 +90,17 @@ export interface FileRecordItem {
   category: "documents" | "images" | "archives" | "code";
   size_bytes: number;
   status: string;
+  processing_status?: string;
+  scan_status?: string;
+  processing_error?: string | null;
+  processing_attempts?: number;
+  last_task_id?: string | null;
+  processed_at?: string | null;
+  scanned_at?: string | null;
+  thumbnail_available?: boolean;
+  image_width?: number | null;
+  image_height?: number | null;
+  sha256_checksum?: string | null;
   created_at: string;
   updated_at: string;
   completed_at: string | null;
@@ -150,6 +161,57 @@ export interface DeleteFolderResponse {
   message: string;
 }
 
+export interface ShareRecordItem {
+  id: string;
+  file_id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  file_status: string;
+  token_prefix: string;
+  recipient_email: string | null;
+  access_count: number;
+  last_accessed_at: string | null;
+  created_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  status: "active" | "expired" | "revoked";
+}
+
+export interface CreateSharePayload {
+  file_id: string;
+  expires_in_minutes: number;
+  recipient_email?: string | null;
+}
+
+export interface CreateShareResponse {
+  share: ShareRecordItem;
+  share_token: string;
+  share_path: string;
+}
+
+export interface ShareListResponse {
+  items: ShareRecordItem[];
+  total: number;
+}
+
+export interface RevokeShareResponse {
+  id: string;
+  status: string;
+  revoked_at: string;
+  message: string;
+}
+
+export interface PublicShareInfo {
+  share_id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  expires_at: string;
+  recipient_restricted: boolean;
+  access_count: number;
+}
+
 export interface ActivityLogItem {
   id: string;
   file_id: string | null;
@@ -170,4 +232,63 @@ export interface AbortUploadResponse {
   file_id: string;
   status: string;
   message: string;
+}
+
+export interface StorageCategoryBreakdown {
+  category: string;
+  file_count: number;
+  total_bytes: number;
+}
+
+export interface DashboardStorageResponse {
+  used_bytes: number;
+  max_bytes: number;
+  available_bytes: number;
+  usage_percent: number;
+  categories: StorageCategoryBreakdown[];
+}
+
+export interface DashboardSummaryResponse {
+  total_files: number;
+  total_folders: number;
+  storage_used_bytes: number;
+  storage_max_bytes: number;
+  storage_available_bytes: number;
+  active_shares: number;
+  expired_shares: number;
+  revoked_shares: number;
+  recent_uploads_count: number;
+  recent_downloads_count: number;
+  security_alerts_count: number;
+  recent_activity: ActivityLogItem[];
+}
+
+export interface PaginatedActivityResponse {
+  items: ActivityLogItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface RecentFilesResponse {
+  items: FileRecordItem[];
+}
+
+export interface WorkerStatusResponse {
+  celery_broker_configured: boolean;
+  celery_worker_online: boolean;
+  celery_workers: string[];
+  clamav_enabled: boolean;
+  clamav_installed: boolean;
+  clamav_reachable: boolean;
+  clamav_mode: string;
+  clamav_detail: string;
+}
+
+export interface MaintenanceRunResponse {
+  reconciled_used_bytes: number;
+  cleaned_pending_uploads: number;
+  missing_objects_marked: number;
+  expired_shares_marked: number;
 }

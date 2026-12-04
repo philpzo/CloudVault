@@ -8,6 +8,13 @@ from app.schemas.auth import (
     StorageQuotaResponse,
     UserResponse,
 )
+from app.schemas.dashboard import (
+    DashboardStorageResponse,
+    DashboardSummaryResponse,
+    PaginatedActivityResponse,
+    RecentFilesResponse,
+    StorageCategoryBreakdown,
+)
 from app.schemas.files import (
     AbortUploadResponse,
     ActivityListResponse,
@@ -39,6 +46,14 @@ from app.schemas.permissions import (
     PermissionResponse,
     ShareAuthorizeResponse,
 )
+from app.schemas.shares import (
+    CreateShareRequest,
+    CreateShareResponse,
+    PublicShareInfoResponse,
+    RevokeShareResponse,
+    ShareListResponse,
+    ShareResponse,
+)
 
 __all__ = [
     "AbortUploadResponse",
@@ -48,6 +63,10 @@ __all__ = [
     "BreadcrumbItem",
     "CompleteUploadRequest",
     "CreateFolderRequest",
+    "CreateShareRequest",
+    "CreateShareResponse",
+    "DashboardStorageResponse",
+    "DashboardSummaryResponse",
     "DatabaseHealthResponse",
     "DeleteFileResponse",
     "DeleteFolderResponse",
@@ -62,11 +81,18 @@ __all__ = [
     "HealthResponse",
     "LoginRequest",
     "LogoutResponse",
+    "PaginatedActivityResponse",
     "PermissionListResponse",
     "PermissionResponse",
+    "PublicShareInfoResponse",
+    "RecentFilesResponse",
     "ReconcileStorageResponse",
     "RegisterRequest",
+    "RevokeShareResponse",
     "ShareAuthorizeResponse",
+    "ShareListResponse",
+    "ShareResponse",
+    "StorageCategoryBreakdown",
     "StorageQuotaResponse",
     "UpdateFileRequest",
     "UpdateFolderRequest",

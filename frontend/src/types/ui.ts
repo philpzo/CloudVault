@@ -32,7 +32,13 @@ export interface PreviewShareItem {
   status: ShareLinkStatus;
 }
 
-export type ActivityCategory = "upload" | "access" | "share" | "revoke" | "security";
+export type ActivityCategory =
+  | "auth"
+  | "upload"
+  | "access"
+  | "share"
+  | "revoke"
+  | "security";
 
 export interface PreviewActivityItem {
   id: string;

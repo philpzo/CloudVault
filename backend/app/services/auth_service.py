@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
 from app.core.security import (
+    account_login_lockout,
     create_access_token,
     generate_opaque_token,
     hash_password,
@@ -82,6 +83,7 @@ def register_user(
     email: str,
     password: str,
     settings: Settings,
+    ip_address: str | None = None,
 ) -> IssuedAuthSession:
     """Register a new user, allocate default storage quota, and issue tokens."""
     normalized = normalize_email(email)
@@ -112,6 +114,15 @@ def register_user(
 
     # Load storage_quota eagerly before returning
     user.storage_quota = quota
+    record_security_event(
+        db,
+        user_id=user.id,
+        category="auth",
+        action="user_registered",
+        outcome="success",
+        detail=f"Registered account ({user.email}).",
+        ip_address=ip_address,
+    )
     return _issue_session_tokens(db=db, user=user, settings=settings)
 
 
@@ -121,9 +132,33 @@ def authenticate_user(
     email: str,
     password: str,
     settings: Settings,
+    ip_address: str | None = None,
 ) -> IssuedAuthSession:
-    """Verify user credentials with Argon2 and issue a new access/refresh session."""
+    """Verify user credentials with Argon2, per-account brute-force protection, and session issuance."""
     normalized = normalize_email(email)
+    lockout_key = f"login:{normalized}"
+
+    try:
+        account_login_lockout.ensure_within_limit(
+            key=lockout_key,
+            max_attempts=settings.LOGIN_FAILURE_MAX_ATTEMPTS,
+            window_seconds=settings.LOGIN_FAILURE_WINDOW_SECONDS,
+            detail="Too many failed login attempts for this account. Please wait and try again.",
+        )
+    except HTTPException:
+        existing_uid = db.scalar(select(User.id).where(User.email == normalized))
+        record_security_event(
+            db if existing_uid is not None else None,
+            user_id=existing_uid,
+            category="security",
+            action="login_brute_force_locked",
+            outcome="denied",
+            detail=f"Blocked login attempt for locked account ({normalized}).",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise
+
     stmt = (
         select(User)
         .options(selectinload(User.storage_quota))
@@ -133,12 +168,17 @@ def authenticate_user(
 
     if user is None:
         verify_password(password, _DUMMY_ARGON2_HASH)
+        account_login_lockout.record_failure(
+            lockout_key, settings.LOGIN_FAILURE_WINDOW_SECONDS
+        )
         record_security_event(
             None,
             user_id=None,
+            category="auth",
             action="login_failed",
             outcome="denied",
             detail="Authentication failed for unrecognized email.",
+            ip_address=ip_address,
             track_suspicious=True,
         )
         raise HTTPException(
@@ -147,12 +187,17 @@ def authenticate_user(
         )
 
     if not verify_password(password, user.password_hash):
+        account_login_lockout.record_failure(
+            lockout_key, settings.LOGIN_FAILURE_WINDOW_SECONDS
+        )
         record_security_event(
             db,
             user_id=user.id,
+            category="auth",
             action="login_failed",
             outcome="denied",
             detail="Authentication failed due to invalid password.",
+            ip_address=ip_address,
             track_suspicious=True,
         )
         raise HTTPException(
@@ -166,9 +211,20 @@ def authenticate_user(
             detail="Account is not active.",
         )
 
+    account_login_lockout.clear(lockout_key)
+
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
 
+    record_security_event(
+        db,
+        user_id=user.id,
+        category="auth",
+        action="login_success",
+        outcome="success",
+        detail="User authenticated successfully.",
+        ip_address=ip_address,
+    )
     return _issue_session_tokens(db=db, user=user, settings=settings)
 
 
@@ -242,12 +298,25 @@ def rotate_refresh_session(
     return _issue_session_tokens(db=db, user=user, settings=settings)
 
 
-def revoke_refresh_session(*, db: Session, raw_refresh_token: str) -> None:
-    """Revoke an active refresh session on logout."""
+def revoke_refresh_session(
+    *,
+    db: Session,
+    raw_refresh_token: str,
+    ip_address: str | None = None,
+) -> None:
+    """Revoke an active refresh session on logout and record audit event."""
     token_hash = hash_refresh_token(raw_refresh_token)
     session_record = db.scalar(
         select(RefreshSession).where(RefreshSession.token_hash == token_hash)
     )
     if session_record is not None and session_record.revoked_at is None:
         session_record.revoked_at = _utc_now()
-        db.commit()
+        record_security_event(
+            db,
+            user_id=session_record.user_id,
+            category="auth",
+            action="logout",
+            outcome="success",
+            detail="User logged out and refresh session revoked.",
+            ip_address=ip_address,
+        )

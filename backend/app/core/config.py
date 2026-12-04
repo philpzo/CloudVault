@@ -25,11 +25,26 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "CloudVault"
     APP_ENV: str = "development"
-    APP_VERSION: str = "0.5.0"
+    APP_VERSION: str = "1.0.0"
     API_V1_PREFIX: str = "/api/v1"
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8000
     LOG_LEVEL: str = "INFO"
+    LOG_DESTINATION: Literal["stdout", "cloudwatch_json"] = "stdout"
+    CLOUDWATCH_LOG_GROUP: str = "/cloudvault/backend"
+
+    # Cloud / AWS Migration Readiness Adapters (Local defaults stay MinIO + Local + Celery)
+    STORAGE_BACKEND: Literal["minio", "aws_s3"] = "minio"
+    IDENTITY_PROVIDER: Literal["local", "cognito"] = "local"
+    TASK_DISPATCH_BACKEND: Literal["celery", "sqs"] = "celery"
+    AWS_REGION: str = "us-east-1"
+    AWS_S3_BUCKET_NAME: str | None = None
+    AWS_KMS_KEY_ID: str | None = None
+    AWS_S3_PRESIGNED_KMS_ENFORCED: bool = True
+    AWS_COGNITO_USER_POOL_ID: str | None = None
+    AWS_COGNITO_CLIENT_ID: str | None = None
+    AWS_COGNITO_ISSUER: str | None = None
+    AWS_SQS_QUEUE_URL: str | None = None
 
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -37,6 +52,24 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str | None = None
     REDIS_URL: str | None = None
+
+    # Celery & Background Processing (Module 8)
+    CELERY_BROKER_URL: str | None = None
+    CELERY_RESULT_BACKEND: str | None = None
+    CELERY_TASK_ALWAYS_EAGER: bool = False
+    CELERY_TASK_TIME_LIMIT: int = 120
+    CELERY_TASK_SOFT_TIME_LIMIT: int = 90
+    CELERY_TASK_MAX_RETRIES: int = 3
+    CELERY_RETRY_BACKOFF_SECONDS: int = 15
+    CELERY_RESULT_EXPIRES_SECONDS: int = 3600
+    THUMBNAIL_MAX_SIZE: int = 256
+
+    # ClamAV Malware Scanning Integration (Module 8)
+    CLAMAV_ENABLED: bool = False
+    CLAMAV_HOST: str | None = None
+    CLAMAV_PORT: int = 3310
+    CLAMAV_COMMAND: str = "clamscan"
+    CLAMAV_TIMEOUT_SECONDS: int = 30
 
     # MinIO / S3-Compatible Object Storage (Module 3)
     MINIO_ENDPOINT: str = "localhost:9000"
@@ -71,6 +104,13 @@ class Settings(BaseSettings):
     DEFAULT_STORAGE_QUOTA_BYTES: int = 5 * 1024 * 1024 * 1024  # 5 GiB
     AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = 20
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
+    LOGIN_FAILURE_MAX_ATTEMPTS: int = 5
+    LOGIN_FAILURE_WINDOW_SECONDS: int = 300
+    PUBLIC_SHARE_RATE_LIMIT_MAX_ATTEMPTS: int = 60
+    PUBLIC_SHARE_RATE_LIMIT_WINDOW_SECONDS: int = 60
+    API_RATE_LIMIT_MAX_REQUESTS: int = 300
+    API_RATE_LIMIT_WINDOW_SECONDS: int = 60
+    MAX_API_REQUEST_BYTES: int = 1024 * 1024  # 1 MiB for JSON/API requests
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

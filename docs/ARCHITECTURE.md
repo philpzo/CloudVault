@@ -1,8 +1,8 @@
-# CloudVault — Architecture (Module 4)
+# CloudVault — Architecture (v1.0.0)
 
 **Project Title:** CloudVault — A Serverless, Zero-Trust Cloud File Storage and Sharing System  
 **Tagline:** *Your Files. Your Control. Your Secure Cloud.*  
-**Current Module:** 4 — File Manager and Folder Management
+**Current Release:** v1.0.0 (Modules 1–10 — Local-First Complete)
 
 ---
 
@@ -17,10 +17,16 @@
 4. **Private Storage & Two-Phase Verified Uploads:**
    - MinIO bucket `cloudvault-private` enforces `anonymous=none` (no public access) and separates root admin credentials from least-privilege application S3 credentials (`infrastructure/minio/cloudvault-app-policy.json`).
    - Browser uploads go directly to MinIO via short-lived presigned `PUT` URLs (`POST /api/v1/files/upload-url`), followed by mandatory server-side existence, size, quota, and magic-byte signature verification (`POST /api/v1/files/complete`).
+5. **Audit Trail & Concurrency-Safe Quota Accounting (Module 7):**
+   - `auth_service`, `file_service`, `folder_service`, `share_service`, and `permission_service` record structured `ActivityLog` entries (`category`, `action`, `outcome`, sanitized `detail`, optional `file_id`, `ip_address`) while stripping secrets (passwords, JWTs, cookies, raw share tokens).
+   - `complete_upload` and `delete_file` execute atomic status transitions (`pending -> active`, `active -> deleted`) and recalculate `StorageQuota.used_storage_bytes` directly from summed active files to prevent double-counting.
+6. **Celery Asynchronous Processing & Malware Scanning (Module 8):**
+   - `backend/app/workers/celery_app.py` connects Celery 5.7+ to Redis (`CELERY_BROKER_URL` / `CELERY_RESULT_BACKEND`) with late acknowledgments, hard/soft time limits, exponential retry backoff, idempotent database guards, and scheduled Beat maintenance (`cleanup_incomplete_uploads`, `cleanup_expired_shares`, `reconcile_all_storage`).
+   - `backend/app/services/malware_service.py` integrates real ClamAV scanning via TCP `clamd` (`INSTREAM`) or local `clamscan` CLI, quarantines infected files (`status = "quarantined"`, `scan_status = "infected"`), and refuses to report files clean when ClamAV is missing (`scan_status = "unavailable"`).
 
 ---
 
-## 2. System Topology (Module 1)
+## 2. System Topology (Local-First)
 
 ```text
 +---------------------------+          HTTP (CORS)          +--------------------------------+
@@ -40,30 +46,30 @@
 
 ---
 
-## 3. Backend Foundation (`backend/app/`)
+## 3. Backend Architecture (`backend/app/`)
 
-| Layer | Purpose in Module 1 |
+| Layer | Purpose |
 |---|---|
-| `core/config.py` | Typed `pydantic-settings` configuration loaded from environment variables / `.env` |
-| `core/logging.py` | Structured JSON/key-value logging configuration with request correlation context |
-| `core/exceptions.py` | Centralized exception handlers returning consistent JSON error envelopes |
-| `database/session.py` | SQLAlchemy `DeclarativeBase` and lazy engine/session factory configuration |
-| `api/v1/health.py` | `GET /api/v1/health` endpoint returning `{"status": "healthy", "application": "CloudVault"}` |
-| `schemas/health.py` | Pydantic response schema for health checks |
-| `models/`, `services/`, `adapters/` | Reserved architectural package boundaries for Module 2+ |
+| `core/config.py` & `core/security.py` | `pydantic-settings` config, Argon2id hashing, HS256 JWTs, CSRF tokens, rate limiting & account lockout |
+| `core/file_validation.py` & `core/permissions.py` | Filename sanitization, MIME allowlists, magic-byte inspection, zero-trust `PermissionAction` enum |
+| `core/exceptions.py` & `core/logging.py` | Scrubbed JSON error envelopes (`input` redacted on `422`) and structured logs with `X-Request-ID` |
+| `database/session.py` & `models/` | SQLAlchemy 2.0 `DeclarativeBase`, session factory, `User`, `RefreshSession`, `StorageQuota`, `Folder`, `FileRecord`, `ResourcePermission`, `Share`, `ActivityLog` |
+| `adapters/storage.py` | Modular `StorageAdapter` contract and S3v4 `MinIOStorageAdapter` |
+| `api/v1/` & `services/` | Versioned FastAPI endpoints (`health`, `auth`, `files`, `folders`, `permissions`, `shares`, `public/shares`, `dashboard`, `activity`, `jobs`) |
+| `workers/` | Celery 5.7+ Redis app (`celery_app.py`) and idempotent async tasks (`tasks.py`) + Beat schedules |
 
 ---
 
-## 4. Frontend Foundation (`frontend/src/`)
+## 4. Frontend Architecture (`frontend/src/`)
 
-| Directory | Purpose in Module 1 |
+| Directory | Purpose |
 |---|---|
-| `components/ui/` | Cohesive design-system primitives (`Button`, `Input`, `Card`, `Badge`, `Dialog`, `EmptyState`, `LoadingState`) |
-| `components/layout/` | Responsive `Sidebar`, `TopNav`, and clear `ModulePreviewBanner` |
-| `layouts/` | `MarketingLayout` (landing) and `AppShellLayout` (authenticated-style workspace shell) |
-| `pages/` | `LandingPage`, `DashboardPage`, `FilesPage`, `FoldersPage`, `SharingPage`, `ActivityPage`, `SecurityPage`, `NotFoundPage` |
-| `services/` & `hooks/` | Real `healthService` + `useHealthStatus` polling/checking `/api/v1/health` |
-| `data/demoPreview.ts` | Isolated visual preview fixtures (clearly marked in the UI as static Module 1 previews) |
+| `components/ui/` | Design-system primitives (`Button`, `Input`, `Card`, `Badge`, `Dialog`, `EmptyState`, `LoadingState`) |
+| `components/layout/` & `layouts/` | Responsive `Sidebar`, `TopNav`, `MarketingLayout`, and protected `AppShellLayout` |
+| `components/files/` & `components/sharing/` | Direct presigned MinIO upload panel, file/folder modals, thumbnail preview, retry/scan badges, share creation modal |
+| `context/` & `hooks/` | `AuthContext` (in-memory JWT + cookie refresh lifecycle), `useAuth`, `useHealthStatus`, `useSidebar` |
+| `pages/` | `LandingPage`, `LoginPage`, `RegisterPage`, `PublicSharePage`, `DashboardPage`, `FilesPage`, `FoldersPage`, `SharingPage`, `ActivityPage`, `SecurityPage`, `NotFoundPage` |
+| `services/` & `types/` | Typed `apiClient` (`X-CSRF-Token` + credentials), domain services (`auth`, `file`, `folder`, `share`, `dashboard`), TypeScript API schemas |
 
 ---
 

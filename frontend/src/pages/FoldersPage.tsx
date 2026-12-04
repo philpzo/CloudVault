@@ -11,8 +11,13 @@ import {
 } from "lucide-react";
 import { FileActionsMenu } from "@/components/files/FileActionsMenu";
 import { FileModals } from "@/components/files/FileModals";
+import {
+  ProcessingStatusBadge,
+  ScanStatusBadge,
+} from "@/components/files/FileStatusBadges";
 import { FileTypeIcon } from "@/components/files/FileTypeIcon";
 import { FileUploadPanel } from "@/components/files/FileUploadPanel";
+import { CreateShareDialog } from "@/components/sharing/CreateShareDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -69,6 +74,7 @@ export function FoldersPage() {
 
   // File modals
   const [detailFile, setDetailFile] = useState<FileRecordItem | null>(null);
+  const [shareFile, setShareFile] = useState<FileRecordItem | null>(null);
   const [renameFile, setRenameFile] = useState<FileRecordItem | null>(null);
   const [moveFile, setMoveFile] = useState<FileRecordItem | null>(null);
   const [deleteFileTarget, setDeleteFileTarget] = useState<FileRecordItem | null>(null);
@@ -430,6 +436,7 @@ export function FoldersPage() {
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
+                      <th className="px-5 py-3 font-medium">Processing &amp; Scan</th>
                       <th className="px-5 py-3 font-medium">Size</th>
                       <th className="px-5 py-3 font-medium">Uploaded</th>
                       <th className="px-5 py-3 font-medium text-right">Actions</th>
@@ -451,6 +458,18 @@ export function FoldersPage() {
                         <td className="px-5 py-3.5 text-xs">
                           <Badge variant="neutral">{file.extension.toUpperCase()}</Badge>
                         </td>
+                        <td className="px-5 py-3.5 text-xs">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <ProcessingStatusBadge
+                              status={file.processing_status}
+                              attempts={file.processing_attempts}
+                            />
+                            <ScanStatusBadge
+                              scanStatus={file.scan_status}
+                              fileStatus={file.status}
+                            />
+                          </div>
+                        </td>
                         <td className="px-5 py-3.5 text-xs text-vault-body">
                           {formatBytes(file.size_bytes)}
                         </td>
@@ -462,6 +481,7 @@ export function FoldersPage() {
                             file={file}
                             onViewDetails={setDetailFile}
                             onDownload={(target) => void handleDownload(target)}
+                            onShare={setShareFile}
                             onRename={setRenameFile}
                             onMove={setMoveFile}
                             onDelete={setDeleteFileTarget}
@@ -658,24 +678,35 @@ export function FoldersPage() {
       </Dialog>
 
       {accessToken ? (
-        <FileModals
-          accessToken={accessToken}
-          detailTarget={detailFile}
-          renameTarget={renameFile}
-          moveTarget={moveFile}
-          deleteTarget={deleteFileTarget}
-          onCloseAll={() => {
-            setDetailFile(null);
-            setRenameFile(null);
-            setMoveFile(null);
-            setDeleteFileTarget(null);
-          }}
-          onFileChanged={() => void loadFolderView()}
-          onFileDeleted={() => {
-            void loadFolderView();
-            void reloadProfile();
-          }}
-        />
+        <>
+          <FileModals
+            accessToken={accessToken}
+            detailTarget={detailFile}
+            renameTarget={renameFile}
+            moveTarget={moveFile}
+            deleteTarget={deleteFileTarget}
+            onCloseAll={() => {
+              setDetailFile(null);
+              setRenameFile(null);
+              setMoveFile(null);
+              setDeleteFileTarget(null);
+            }}
+            onFileChanged={() => void loadFolderView()}
+            onFileDeleted={() => {
+              void loadFolderView();
+              void reloadProfile();
+            }}
+          />
+          <CreateShareDialog
+            open={shareFile !== null}
+            accessToken={accessToken}
+            initialFile={shareFile}
+            onClose={() => setShareFile(null)}
+            onShareCreated={(created) => {
+              setActionNotice(`Created share link for "${created.share.filename}".`);
+            }}
+          />
+        </>
       ) : null}
     </div>
   );

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/Card";
 import { useAuth } from "@/hooks/useAuth";
 import type { AppShellContext } from "@/layouts/AppShellLayout";
-import { fetchUserActivities } from "@/services/fileService";
+import { fetchPaginatedActivity } from "@/services/dashboardService";
 import type { ActivityLogItem } from "@/types/api";
 
 export function SecurityPage() {
@@ -31,7 +31,7 @@ export function SecurityPage() {
   useEffect(() => {
     if (!accessToken) return;
     const controller = new AbortController();
-    fetchUserActivities(accessToken, controller.signal)
+    fetchPaginatedActivity(accessToken, { page_size: 50 }, controller.signal)
       .then((res) => {
         if (!controller.signal.aborted) {
           setSecurityEvents(
@@ -63,7 +63,7 @@ export function SecurityPage() {
               Deny-by-default central permission engine, IDOR defense, and storage isolation
             </CardDescription>
           </div>
-          <Badge variant="success">Module 5 Enforced</Badge>
+          <Badge variant="success">Zero-Trust Enforced</Badge>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">

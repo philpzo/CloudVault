@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import HTTPException, status
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import asc, desc, func, select, update
 from sqlalchemy.orm import Session
 
 from app.adapters.storage import StorageAdapter
@@ -65,10 +65,34 @@ def to_file_response(record: FileRecord) -> FileRecordResponse:
         category=record.category or _derive_category(record.extension),
         size_bytes=size,
         status=record.status,
+        processing_status=record.processing_status or "queued",
+        scan_status=record.scan_status or "pending",
+        processing_error=record.processing_error,
+        processing_attempts=record.processing_attempts or 0,
+        last_task_id=record.last_task_id,
+        processed_at=record.processed_at,
+        scanned_at=record.scanned_at,
+        thumbnail_available=bool(record.thumbnail_object_key),
+        image_width=record.image_width,
+        image_height=record.image_height,
+        sha256_checksum=record.sha256_checksum,
         created_at=record.created_at,
         updated_at=record.updated_at,
         completed_at=record.completed_at,
     )
+
+
+def _recalculate_active_usage_bytes(db: Session, user_id: uuid.UUID) -> int:
+    """Compute authoritative active storage usage directly from active FileRecord rows."""
+    total = db.scalar(
+        select(
+            func.coalesce(
+                func.sum(func.coalesce(FileRecord.actual_size_bytes, FileRecord.declared_size_bytes)),
+                0,
+            )
+        ).where(FileRecord.owner_id == user_id, FileRecord.status == "active")
+    )
+    return int(total or 0)
 
 
 def _get_or_require_quota(db: Session, user_id: uuid.UUID) -> StorageQuota:
@@ -320,11 +344,40 @@ def complete_upload(
             detail="Uploaded file content signature does not match declared type.",
         )
 
-    record.status = "active"
-    record.actual_size_bytes = meta.size_bytes
-    record.etag = meta.etag
-    record.completed_at = now
-    quota.used_storage_bytes += meta.size_bytes
+    updated_rows = db.execute(
+        update(FileRecord)
+        .where(FileRecord.id == record.id, FileRecord.status == "pending")
+        .values(
+            status="active",
+            actual_size_bytes=meta.size_bytes,
+            etag=meta.etag,
+            completed_at=now,
+        )
+    ).rowcount
+    if updated_rows != 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Upload has already been processed.",
+        )
+
+    recalculated_used = _recalculate_active_usage_bytes(db, user.id)
+    if recalculated_used > quota.max_storage_bytes:
+        db.rollback()
+        _fail_pending_upload(
+            db=db,
+            storage=storage,
+            record=record,
+            reason="Storage quota exceeded under concurrent upload check.",
+            delete_remote_object=True,
+            activity_action="upload_quota_rejected",
+            ip_address=ip_address,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Storage quota exceeded. Upload rejected.",
+        )
+
+    quota.used_storage_bytes = recalculated_used
 
     record_security_event(
         db,
@@ -336,7 +389,9 @@ def complete_upload(
         detail=f"Uploaded {record.original_filename} ({meta.size_bytes} bytes) to private vault.",
         ip_address=ip_address,
     )
-    db.refresh(record)
+    from app.workers.tasks import enqueue_file_processing
+
+    enqueue_file_processing(db, record=record, settings=settings)
     return to_file_response(record)
 
 
@@ -416,7 +471,7 @@ def list_user_files(
     verify_active_actor(actor)
     conditions = [
         FileRecord.owner_id == actor.id,
-        FileRecord.status == "active",
+        FileRecord.status.in_(("active", "quarantined")),
     ]
 
     if folder_id is not None:
@@ -488,7 +543,7 @@ def get_file_detail(
         actor=actor,
         file_id=file_id,
         action=PermissionAction.READ,
-        allowed_states=("active",),
+        allowed_states=("active", "quarantined"),
         ip_address=ip_address,
     )
     breadcrumbs = (
@@ -532,9 +587,42 @@ def generate_file_download_url(
         actor=actor,
         file_id=file_id,
         action=PermissionAction.DOWNLOAD,
-        allowed_states=("active",),
+        allowed_states=("active", "quarantined"),
         ip_address=ip_address,
     )
+
+    if record.status == "quarantined" or record.scan_status == "infected":
+        record_security_event(
+            db,
+            user_id=actor.id,
+            file_id=record.id,
+            category="security",
+            action="file_download_quarantined_denied",
+            outcome="denied",
+            detail=f"Blocked download of quarantined file '{record.original_filename}'.",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="File is quarantined due to a malware scan finding and cannot be downloaded.",
+        )
+
+    if record.scan_status in ("pending", "scanning"):
+        record_security_event(
+            db,
+            user_id=actor.id,
+            file_id=record.id,
+            category="security",
+            action="file_download_scan_pending_denied",
+            outcome="denied",
+            detail=f"Blocked download of '{record.original_filename}' while security scan is {record.scan_status}.",
+            ip_address=ip_address,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="File security scan is still pending. Downloads unlock once processing completes.",
+        )
 
     if not storage.object_exists(record.object_key):
         raise HTTPException(
@@ -636,14 +724,21 @@ def update_file_metadata(
         record.original_filename = original_clean
         record.sanitized_filename = sanitized_name
 
+    event_action = (
+        "file_moved"
+        if update_folder and new_name is None
+        else "file_renamed"
+        if new_name is not None and not update_folder
+        else "file_updated"
+    )
     record_security_event(
         db,
         user_id=actor.id,
         file_id=record.id,
         category="access",
-        action="file_updated",
+        action=event_action,
         outcome="success",
-        detail=f"Updated metadata for {record.original_filename}.",
+        detail=f"Updated '{record.original_filename}' ({event_action}).",
         ip_address=ip_address,
     )
     db.refresh(record)
@@ -664,17 +759,31 @@ def delete_file(
         actor=actor,
         file_id=file_id,
         action=PermissionAction.DELETE,
-        allowed_states=("active",),
+        allowed_states=("active", "quarantined"),
         ip_address=ip_address,
     )
 
     storage.delete_object(record.object_key)
+    if record.thumbnail_object_key:
+        storage.delete_object(record.thumbnail_object_key)
 
     reclaimed_bytes = record.actual_size_bytes or record.declared_size_bytes
-    record.status = "deleted"
+    updated_rows = db.execute(
+        update(FileRecord)
+        .where(
+            FileRecord.id == record.id,
+            FileRecord.status.in_(("active", "quarantined")),
+        )
+        .values(status="deleted")
+    ).rowcount
+    if updated_rows != 1:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File was not found.",
+        )
 
     quota = _get_or_require_quota(db, record.owner_id)
-    quota.used_storage_bytes = max(0, quota.used_storage_bytes - reclaimed_bytes)
+    quota.used_storage_bytes = _recalculate_active_usage_bytes(db, record.owner_id)
 
     record_security_event(
         db,
@@ -754,3 +863,95 @@ def list_user_activities(*, db: Session, user_id: uuid.UUID) -> list[ActivityLog
             .limit(100)
         )
     )
+
+
+def reprocess_user_file(
+    *,
+    db: Session,
+    actor: User,
+    file_id: uuid.UUID,
+    settings: Settings,
+    ip_address: str | None = None,
+) -> FileRecordResponse:
+    """Re-enqueue background inspection and malware scanning for an owned file."""
+    record = authorize_file_action(
+        db,
+        actor=actor,
+        file_id=file_id,
+        action=PermissionAction.UPLOAD,
+        allowed_states=("active",),
+        ip_address=ip_address,
+    )
+    if record.owner_id != actor.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the file owner can trigger reprocessing.",
+        )
+
+    record.processing_status = "queued"
+    record.scan_status = "pending"
+    record.processing_error = None
+    record_security_event(
+        db,
+        user_id=actor.id,
+        file_id=record.id,
+        category="upload",
+        action="file_reprocess_requested",
+        outcome="success",
+        detail=f"Requested background reprocessing for '{record.original_filename}'.",
+        ip_address=ip_address,
+    )
+    from app.workers.tasks import enqueue_file_processing
+
+    enqueue_file_processing(db, record=record, settings=settings, force=True)
+    return to_file_response(record)
+
+
+def open_file_thumbnail_stream(
+    *,
+    db: Session,
+    storage: StorageAdapter,
+    actor: User,
+    file_id: uuid.UUID,
+    ip_address: str | None = None,
+):
+    """Authorize read access and return private thumbnail stream for verified images."""
+    record = authorize_file_action(
+        db,
+        actor=actor,
+        file_id=file_id,
+        action=PermissionAction.READ,
+        allowed_states=("active", "quarantined"),
+        ip_address=ip_address,
+    )
+    if record.status == "quarantined" or record.scan_status == "infected":
+        record_security_event(
+            db,
+            user_id=actor.id,
+            file_id=record.id,
+            category="security",
+            action="thumbnail_quarantined_denied",
+            outcome="denied",
+            detail=f"Blocked thumbnail preview of quarantined file '{record.original_filename}'.",
+            ip_address=ip_address,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Thumbnail preview is blocked for quarantined files.",
+        )
+    if record.scan_status in ("pending", "scanning"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="File security scan is still pending. Previews unlock once scan completes.",
+        )
+    if not record.thumbnail_object_key:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Thumbnail is not available for this file.",
+        )
+    if not storage.object_exists(record.thumbnail_object_key):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Thumbnail object could not be found in private storage.",
+        )
+    return storage.iter_object_chunks(record.thumbnail_object_key)

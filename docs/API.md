@@ -153,3 +153,69 @@ Owner-only revocation of an active permission grant (`is_active=false`, `revoked
 
 ### `POST /api/v1/permissions/files/{file_id}/authorize-share`
 Evaluates `PermissionAction.SHARE` against ownership, file active state, and explicit grants before allowing share link operations.
+
+---
+
+## 6. Secure File Sharing & Controlled Public Access Endpoints (Module 6)
+
+### `POST /api/v1/shares`
+Requires authentication and `PermissionAction.SHARE`. Generates a CSPRNG token (`cv_sh_...`), stores only its SHA-256 `token_hash`, enforces `expires_in_minutes` (`1..43200`) and optional `recipient_email`, and returns the one-time `share_token` and `share_path`.
+
+### `GET /api/v1/shares`
+Lists shares belonging exclusively to the authenticated owner with dynamic `active` / `expired` / `revoked` status, access counts, and file metadata.
+
+### `GET /api/v1/shares/{share_id}`
+Owner-only detail endpoint for a single share link.
+
+### `DELETE /api/v1/shares/{share_id}`
+Owner-only immediate revocation (`revoked_at = now`, `status = "revoked"`).
+
+### `GET /api/v1/public/shares/{token}`
+Validates token hash (`404`), revocation (`410`), expiry (`410`), underlying file active status (`404`), and optional `recipient_email` (`401` unauthenticated / `403` wrong account), returning safe metadata without leaking `token_hash`.
+
+### `GET /api/v1/public/shares/{token}/download`
+Re-validates all share rules **at download time** and streams the object directly from MinIO through FastAPI (`StreamingResponse`, `Cache-Control: no-store`) while incrementing `access_count` and recording `share_downloaded` in `ActivityLog` — never exposing long-lived direct MinIO URLs.
+
+---
+
+## Dashboard Analytics & Audit Endpoints (Module 7)
+
+All Module 7 analytics and audit endpoints enforce `get_current_user` + `verify_active_actor`, filter strictly by the authenticated owner's PostgreSQL records (`user_id` / `owner_id`), and never leak cross-user files, counts, passwords, JWTs, or share tokens.
+
+### `GET /api/v1/dashboard/summary`
+Calculates real database metrics for the authenticated user:
+- `total_files`, `total_folders`
+- `storage_used_bytes`, `storage_max_bytes`, `storage_available_bytes`
+- `active_shares`, `expired_shares`, `revoked_shares`
+- `recent_uploads_count`, `recent_downloads_count`, `security_alerts_count` (rolling 7 days)
+- `recent_activity`: up to 8 newest `ActivityLog` items belonging to the user.
+
+### `GET /api/v1/dashboard/recent-files`
+Accepts `limit` (`1..50`, default `8`) and returns the newest active files owned by the authenticated user ordered by `completed_at` / `created_at`.
+
+### `GET /api/v1/dashboard/storage`
+Aggregates active file counts and byte sums grouped by `category` (`documents`, `images`, `archives`, `code`), alongside authoritative `used_bytes`, `max_bytes`, `available_bytes`, and `usage_percent`.
+
+### `GET /api/v1/activity`
+Paginated (`page`, `page_size`) user audit log endpoint supporting `category` (`auth`, `upload`, `access`, `share`, `revoke`, `security`), `outcome` (`success`, `denied`, `warning`), `action`, and `search` filters over `ActivityLog` entries (`user_registered`, `login_success`, `login_failed`, `logout`, `file_uploaded`, `file_download_url_issued`, `share_downloaded`, `file_renamed`, `file_moved`, `file_deleted`, `folder_created`, `folder_renamed`, `folder_moved`, `share_created`, `share_revoked`, and denied access records).
+
+---
+
+## Background Processing & Malware Scanning Endpoints (Module 8)
+
+### `GET /api/v1/files/{file_id}/thumbnail`
+Authorizes `PermissionAction.READ` (`active` non-quarantined files only) and streams the worker-generated PNG thumbnail from private object storage (`Cache-Control: private, max-age=300`).
+
+### `POST /api/v1/files/{file_id}/reprocess`
+Owner-only endpoint (`PermissionAction.UPLOAD`) to re-enqueue asynchronous inspection, SHA-256 checksum calculation, image thumbnail generation, and malware scanning via Celery.
+
+### `GET /api/v1/jobs/worker-status`
+Authenticated status check returning live Celery worker ping status and honest ClamAV readiness (`clamav_enabled`, `clamav_installed`, `clamav_reachable`, `clamav_mode`, `clamav_detail`).
+
+### `POST /api/v1/jobs/maintenance/run`
+Authenticated workspace maintenance endpoint invoking storage reconciliation and expired share status cleanup (`status = "expired"`).
+
+### Quarantine & Pending-Scan Download Gates
+- Files with `scan_status` in `("pending", "scanning")` return `409 Conflict` on download URL generation, share creation, and public share downloads until background scanning completes.
+- Files marked `status = "quarantined"` (`scan_status = "infected"`) return `403 Forbidden` on owner downloads and public share access, are excluded from active quota totals, and remain flagged for owner deletion.
+- When ClamAV is not installed/enabled, `scan_status` is set to `"unavailable"` (never falsely `"clean"`).

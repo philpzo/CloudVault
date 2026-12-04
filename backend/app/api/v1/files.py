@@ -4,6 +4,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.adapters.storage import StorageAdapter
@@ -35,7 +36,9 @@ from app.services.file_service import (
     initiate_upload,
     list_user_activities,
     list_user_files,
+    open_file_thumbnail_stream,
     reconcile_user_storage_consistency,
+    reprocess_user_file,
     update_file_metadata,
 )
 
@@ -205,6 +208,59 @@ async def get_download_url(
     return generate_file_download_url(
         db=db,
         storage=storage,
+        actor=current_user,
+        file_id=file_id,
+        settings=settings,
+        ip_address=client_ip,
+    )
+
+
+@router.get(
+    "/{file_id}/thumbnail",
+    summary="Stream generated image thumbnail through authenticated authorization check",
+)
+async def get_file_thumbnail(
+    file_id: uuid.UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: StorageAdapter = Depends(get_storage_adapter),
+) -> StreamingResponse:
+    """Stream private PNG thumbnail for authorized image files."""
+    client_ip = request.client.host if request.client else None
+    chunks = open_file_thumbnail_stream(
+        db=db,
+        storage=storage,
+        actor=current_user,
+        file_id=file_id,
+        ip_address=client_ip,
+    )
+    return StreamingResponse(
+        chunks,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "private, max-age=300",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post(
+    "/{file_id}/reprocess",
+    response_model=FileRecordResponse,
+    summary="Retry or trigger background file inspection and malware scan",
+)
+async def trigger_file_reprocess(
+    file_id: uuid.UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> FileRecordResponse:
+    """Re-enqueue background inspection, thumbnailing, and malware scanning."""
+    client_ip = request.client.host if request.client else None
+    return reprocess_user_file(
+        db=db,
         actor=current_user,
         file_id=file_id,
         settings=settings,

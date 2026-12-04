@@ -1,0 +1,72 @@
+openapi: 3.0.1
+info:
+  title: CloudVault API Gateway HTTP API Integration Blueprint
+  version: "1.0.0"
+  description: >
+    API Gateway v2 HTTP API integration configuration mapping all /api/v1/* routes
+    to AWS Lambda (app.lambda_handler.api_handler), with optional Amazon Cognito JWT Authorizer.
+
+x-amazon-apigateway-cors:
+  allowOrigins:
+    - https://vault.example.com
+  allowMethods:
+    - GET
+    - POST
+    - PUT
+    - PATCH
+    - DELETE
+    - OPTIONS
+  allowHeaders:
+    - Authorization
+    - Content-Type
+    - X-CSRF-Token
+    - X-Request-ID
+    - Accept
+  exposeHeaders:
+    - X-Request-ID
+    - Content-Disposition
+    - Retry-After
+  allowCredentials: true
+  maxAge: 300
+
+components:
+  securitySchemes:
+    CognitoJwtAuthorizer:
+      type: oauth2
+      flows: {}
+      x-amazon-apigateway-authorizer:
+        type: jwt
+        identitySource: "$request.header.Authorization"
+        jwtConfiguration:
+          issuer: "https://cognito-idp.${AWS_REGION}.amazonaws.com/${AWS_COGNITO_USER_POOL_ID}"
+          audience:
+            - "${AWS_COGNITO_CLIENT_ID}"
+
+paths:
+  /api/v1/health:
+    get:
+      summary: Public API liveness check
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "arn:aws:apigateway:${AWS_REGION}:lambda:path/2015-03-31/functions/${CLOUDVAULT_API_LAMBDA_ARN}/invocations"
+        payloadFormatVersion: "2.0"
+
+  /api/v1/public/shares/{token}:
+    get:
+      summary: Controlled public share validation route
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "arn:aws:apigateway:${AWS_REGION}:lambda:path/2015-03-31/functions/${CLOUDVAULT_API_LAMBDA_ARN}/invocations"
+        payloadFormatVersion: "2.0"
+
+  /api/v1/{proxy+}:
+    x-amazon-apigateway-any-method:
+      security:
+        - CognitoJwtAuthorizer: []
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "arn:aws:apigateway:${AWS_REGION}:lambda:path/2015-03-31/functions/${CLOUDVAULT_API_LAMBDA_ARN}/invocations"
+        payloadFormatVersion: "2.0"

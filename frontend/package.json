@@ -1,9 +1,9 @@
 {
   "name": "cloudvault-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "CloudVault — Serverless, Zero-Trust Cloud File Storage and Sharing System (Module 1 UI)",
+  "description": "CloudVault — A Serverless, Zero-Trust Cloud File Storage and Sharing System",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

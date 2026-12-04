@@ -149,33 +149,84 @@ def verify_csrf_tokens(cookie_token: str | None, header_token: str | None) -> bo
     return secrets.compare_digest(cookie_token, header_token)
 
 
-class AuthRateLimiter:
-    """Sliding-window in-memory rate limiter for auth endpoints."""
+class SlidingWindowRateLimiter:
+    """Sliding-window in-memory rate limiter supporting counting and lockout tracking."""
 
     def __init__(self) -> None:
         self._attempts: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()
 
-    def check(self, key: str, max_attempts: int, window_seconds: int) -> None:
+    def _prune(self, bucket: deque[float], cutoff: float) -> None:
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+
+    def check(
+        self,
+        key: str,
+        max_attempts: int,
+        window_seconds: int,
+        detail: str = "Too many authentication attempts. Please try again shortly.",
+    ) -> None:
         now = time.monotonic()
         cutoff = now - window_seconds
         with self._lock:
             bucket = self._attempts[key]
-            while bucket and bucket[0] < cutoff:
-                bucket.popleft()
+            self._prune(bucket, cutoff)
             if len(bucket) >= max_attempts:
+                retry_after = max(1, int(window_seconds - (now - bucket[0])))
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail="Too many authentication attempts. Please try again shortly.",
+                    detail=detail,
+                    headers={"Retry-After": str(retry_after)},
                 )
             bucket.append(now)
+
+    def ensure_within_limit(
+        self,
+        key: str,
+        max_attempts: int,
+        window_seconds: int,
+        detail: str = "Too many failed login attempts. Account temporarily throttled.",
+    ) -> None:
+        now = time.monotonic()
+        cutoff = now - window_seconds
+        with self._lock:
+            bucket = self._attempts.get(key)
+            if not bucket:
+                return
+            self._prune(bucket, cutoff)
+            if len(bucket) >= max_attempts:
+                retry_after = max(1, int(window_seconds - (now - bucket[0])))
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=detail,
+                    headers={"Retry-After": str(retry_after)},
+                )
+
+    def record_failure(self, key: str, window_seconds: int) -> int:
+        now = time.monotonic()
+        cutoff = now - window_seconds
+        with self._lock:
+            bucket = self._attempts[key]
+            self._prune(bucket, cutoff)
+            bucket.append(now)
+            return len(bucket)
+
+    def clear(self, key: str) -> None:
+        with self._lock:
+            self._attempts.pop(key, None)
 
     def reset(self) -> None:
         with self._lock:
             self._attempts.clear()
 
 
-auth_rate_limiter = AuthRateLimiter()
+AuthRateLimiter = SlidingWindowRateLimiter
+
+auth_rate_limiter = SlidingWindowRateLimiter()
+account_login_lockout = SlidingWindowRateLimiter()
+public_share_rate_limiter = SlidingWindowRateLimiter()
+api_rate_limiter = SlidingWindowRateLimiter()
 
 
 def enforce_auth_rate_limit(request: Request) -> None:
@@ -187,4 +238,17 @@ def enforce_auth_rate_limit(request: Request) -> None:
         key=key,
         max_attempts=settings.AUTH_RATE_LIMIT_MAX_ATTEMPTS,
         window_seconds=settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    )
+
+
+def enforce_public_share_rate_limit(request: Request) -> None:
+    """FastAPI dependency protecting public share routes from brute-force or abuse."""
+    settings = get_settings()
+    client_ip = request.client.host if request.client else "unknown"
+    key = f"public_share:{client_ip}"
+    public_share_rate_limiter.check(
+        key=key,
+        max_attempts=settings.PUBLIC_SHARE_RATE_LIMIT_MAX_ATTEMPTS,
+        window_seconds=settings.PUBLIC_SHARE_RATE_LIMIT_WINDOW_SECONDS,
+        detail="Too many share requests. Please slow down and try again shortly.",
     )
