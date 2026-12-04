@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   Eye,
@@ -17,8 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PREVIEW_ACTIVITY } from "@/data/demoPreview";
-import type { AppShellContext } from "@/layouts/AppShellLayout";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { useAuth } from "@/hooks/useAuth";
+import { fetchUserActivities } from "@/services/fileService";
+import type { ActivityLogItem } from "@/types/api";
 import type { ActivityCategory } from "@/types/ui";
 import { cn } from "@/utils/cn";
 
@@ -31,7 +32,7 @@ const ACTIVITY_FILTERS: { value: "all" | ActivityCategory; label: string }[] = [
   { value: "security", label: "Security" },
 ];
 
-function EventCategoryBadge({ category }: { category: ActivityCategory }) {
+function EventCategoryBadge({ category }: { category: string }) {
   switch (category) {
     case "upload":
       return (
@@ -72,14 +73,38 @@ function EventCategoryBadge({ category }: { category: ActivityCategory }) {
 }
 
 export function ActivityPage() {
-  const { showPreviewData } = useOutletContext<AppShellContext>();
+  const { accessToken } = useAuth();
+  const [events, setEvents] = useState<ActivityLogItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedFilter, setSelectedFilter] = useState<"all" | ActivityCategory>("all");
 
+  useEffect(() => {
+    if (!accessToken) return;
+    const controller = new AbortController();
+    setIsLoading(true);
+    fetchUserActivities(accessToken, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setEvents(res.items);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setEvents([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [accessToken]);
+
   const visibleEvents = useMemo(() => {
-    if (!showPreviewData) return [];
-    if (selectedFilter === "all") return PREVIEW_ACTIVITY;
-    return PREVIEW_ACTIVITY.filter((event) => event.category === selectedFilter);
-  }, [showPreviewData, selectedFilter]);
+    if (selectedFilter === "all") return events;
+    return events.filter((event) => event.category === selectedFilter);
+  }, [events, selectedFilter]);
 
   return (
     <div className="space-y-5">
@@ -110,24 +135,25 @@ export function ActivityPage() {
         </CardContent>
       </Card>
 
-      {/* Activity Timeline or Empty State */}
-      {visibleEvents.length === 0 ? (
+      {isLoading ? (
+        <LoadingState label="Loading activity timeline..." rows={3} />
+      ) : visibleEvents.length === 0 ? (
         <EmptyState
           icon={<Activity className="h-5 w-5" />}
           title={
-            showPreviewData
-              ? "No sample events in this category"
+            events.length > 0
+              ? "No events in this category"
               : "No audit activity recorded yet"
           }
-          badgeText="Module 1 Empty State"
-          description="CloudVault will record immutable upload, download, share issuance, revocation, and zero-trust verification events in this timeline."
+          badgeText={events.length > 0 ? "Filtered" : "Audit Ready"}
+          description="File uploads, security rejections, and future access or sharing events are automatically logged here."
         />
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Audit Timeline Preview</CardTitle>
+            <CardTitle>Audit Timeline</CardTitle>
             <CardDescription>
-              Structured chronological log layout for zero-trust observability
+              Recorded file upload and zero-trust verification events
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -141,14 +167,20 @@ export function ActivityPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <EventCategoryBadge category={item.category} />
-                      <span className="text-sm font-semibold text-navy-900">
-                        {item.title}
+                      {item.outcome && item.outcome !== "success" ? (
+                        <Badge variant={item.outcome === "denied" ? "danger" : "warning"}>
+                          {item.outcome}
+                        </Badge>
+                      ) : null}
+                      <span className="font-mono text-xs font-semibold text-navy-900">
+                        {item.action}
                       </span>
                     </div>
-                    <span className="text-xs text-vault-muted">{item.timestampLabel}</span>
+                    <span className="text-xs text-vault-muted">
+                      {new Date(item.created_at).toLocaleString()}
+                    </span>
                   </div>
                   <p className="mt-1.5 text-sm text-vault-body">{item.detail}</p>
-                  <p className="mt-1 text-xs text-vault-muted">Actor: {item.actorLabel}</p>
                 </li>
               ))}
             </ol>

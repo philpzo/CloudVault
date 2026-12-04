@@ -90,11 +90,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             Zero-Trust Shell
           </span>
           <Badge variant="navy" className="border-navy-600 bg-navy-900 text-[10px]">
-            Module 1
+            Module 5
           </Badge>
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-          UI shell &amp; health telemetry active. Storage, auth, and sharing activate in later modules.
+          Zero-trust permission engine, private MinIO storage, and security audit logs active.
         </p>
       </div>
 

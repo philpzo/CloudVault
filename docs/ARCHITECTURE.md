@@ -1,19 +1,22 @@
-# CloudVault — Architecture (Module 1 Foundation)
+# CloudVault — Architecture (Module 4)
 
 **Project Title:** CloudVault — A Serverless, Zero-Trust Cloud File Storage and Sharing System  
 **Tagline:** *Your Files. Your Control. Your Secure Cloud.*  
-**Module:** 1 — Foundation and Premium UI
+**Current Module:** 4 — File Manager and Folder Management
 
 ---
 
 ## 1. Architectural Principles
 
-1. **Local-First Parity:** All stateful services (PostgreSQL, S3-compatible MinIO, Redis) run locally via Docker Compose so development and automated testing stay deterministic before cloud deployment.
-2. **Adapter Boundary for Future AWS Integration:** `backend/app/adapters/` is reserved for storage, cryptography/KMS, and notification adapters so local MinIO can later coexist with or swap to AWS S3 and AWS KMS without rewriting domain services.
-3. **Zero-Trust Posture by Design:**
-   - The MinIO storage bucket (`cloudvault-private`) is initialized with private access (`none`/private policy — no anonymous public read/write).
-   - Frontend UI shells explicitly separate preview/placeholder visual states from live backend API responses (`/api/v1/health`).
-4. **Strict Module Scoping:** Module 1 implements only foundational scaffolding, health telemetry, UI design system/shells, and infrastructure provisioning.
+1. **Local-First Parity:** PostgreSQL, S3-compatible MinIO, and Redis run locally via Docker Compose so development and automated testing stay deterministic before cloud deployment.
+2. **Adapter Boundary for Future AWS Integration:** `backend/app/adapters/storage.py` defines `StorageAdapter` and `MinIOStorageAdapter` using `boto3` S3v4 so a future AWS S3 + KMS adapter plugs in without changing services or endpoints.
+3. **Zero-Trust Authentication & Token Hygiene:**
+   - Passwords are hashed with **Argon2id** (`argon2-cffi`).
+   - Short-lived **access JWTs** are kept strictly in browser memory (never `localStorage`).
+   - Long-lived **refresh sessions** use CSPRNG opaque tokens stored as **SHA-256 hashes** in PostgreSQL and delivered via `HttpOnly` cookies with `SameSite` and double-submit `X-CSRF-Token` verification.
+4. **Private Storage & Two-Phase Verified Uploads:**
+   - MinIO bucket `cloudvault-private` enforces `anonymous=none` (no public access) and separates root admin credentials from least-privilege application S3 credentials (`infrastructure/minio/cloudvault-app-policy.json`).
+   - Browser uploads go directly to MinIO via short-lived presigned `PUT` URLs (`POST /api/v1/files/upload-url`), followed by mandatory server-side existence, size, quota, and magic-byte signature verification (`POST /api/v1/files/complete`).
 
 ---
 

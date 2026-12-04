@@ -1,4 +1,4 @@
-"""Health check response schema."""
+"""Health check response schemas."""
 
 from pydantic import BaseModel, Field
 
@@ -8,3 +8,10 @@ class HealthResponse(BaseModel):
 
     status: str = Field(..., examples=["healthy"])
     application: str = Field(..., examples=["CloudVault"])
+
+
+class DatabaseHealthResponse(BaseModel):
+    """Database connectivity status payload for /api/v1/health/db."""
+
+    status: str = Field(..., examples=["healthy"])
+    database: str = Field(..., examples=["connected"])

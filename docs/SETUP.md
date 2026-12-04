@@ -21,10 +21,12 @@ From the repository root:
 Copy-Item .env.example .env
 ```
 
-Review `.env` and set strong local passwords for:
+Review `.env` and set strong local credentials for:
 - `POSTGRES_PASSWORD` (and matching password inside `DATABASE_URL`)
-- `MINIO_ROOT_PASSWORD`
+- `MINIO_ROOT_PASSWORD` (administrator credential for MinIO console & `minio-init`)
+- `MINIO_APP_ACCESS_KEY` & `MINIO_APP_SECRET_KEY` (least-privilege S3 app credential scoped to `cloudvault-private` via `infrastructure/minio/cloudvault-app-policy.json`)
 - `REDIS_PASSWORD` (and matching password inside `REDIS_URL`)
+- `JWT_SECRET_KEY` (32+ character secret)
 
 > **Important:** `.env` is ignored by Git. Never commit `.env` or real secrets.
 
@@ -75,15 +77,16 @@ docker compose --env-file .env -f infrastructure/docker-compose.yml down
 
 ## 3. Backend (FastAPI)
 
-### Install Dependencies
+### Install Dependencies & Apply Migrations
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+alembic upgrade head
 ```
 
-*(On macOS/Linux: `source .venv/bin/activate`)*
+*(On macOS/Linux: `source .venv/bin/activate`. Ensure PostgreSQL is running and `DATABASE_URL` is set in `.env` before running `alembic upgrade head`.)*
 
 ### Start Development Server
 ```powershell

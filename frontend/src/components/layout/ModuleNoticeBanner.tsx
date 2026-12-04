@@ -14,9 +14,9 @@ export function ModuleNoticeBanner({
       <div className="flex items-start gap-2.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-electric-600" />
         <div>
-          <span className="font-semibold">Module 1 Foundation Shell:</span>{" "}
+          <span className="font-semibold">Module 5 Active:</span>{" "}
           <span className="text-vault-body">
-            Backend health checks (<code className="font-mono text-[11px]">GET /api/v1/health</code>) are live. Authentication, file storage, and sharing links are not yet active.
+            Deny-by-default zero-trust authorization, permission engine, security audit logging, and private MinIO storage enforcement are active. Expiring public share links arrive in Module 6.
           </span>
         </div>
       </div>

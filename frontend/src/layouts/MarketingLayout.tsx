@@ -3,10 +3,12 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
 import { BackendHealthBadge } from "@/components/common/BackendHealthBadge";
 import { Button } from "@/components/ui/Button";
+import { useAuth } from "@/hooks/useAuth";
 import { useHealthStatus } from "@/hooks/useHealthStatus";
 
 export function MarketingLayout() {
   const { state, refresh } = useHealthStatus();
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-vault-ink">
@@ -26,21 +28,34 @@ export function MarketingLayout() {
             <a href="#architecture" className="transition-colors hover:text-navy-900">
               Architecture
             </a>
-            <Link to="/app/files" className="transition-colors hover:text-navy-900">
-              Workspace Shell
-            </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <div className="hidden sm:block">
               <BackendHealthBadge state={state} onRefresh={refresh} compact />
             </div>
-            <Link to="/app">
-              <Button size="sm" variant="primary">
-                Open App Shell
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+            {isAuthenticated ? (
+              <Link to="/app">
+                <Button size="sm" variant="primary">
+                  Open Workspace
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link to="/login">
+                  <Button size="sm" variant="outline">
+                    Sign In
+                  </Button>
+                </Link>
+                <Link to="/register">
+                  <Button size="sm" variant="primary">
+                    Get Started
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -84,7 +99,7 @@ export function MarketingLayout() {
           </div>
 
           <div className="text-xs text-vault-muted lg:text-right">
-            <p>Module 1 — Foundation and Premium UI</p>
+            <p>Module 2 — Database Foundation &amp; User Authentication</p>
             <p className="mt-0.5">Developer: Sujan S • Local-First Edition</p>
           </div>
         </div>

@@ -4,6 +4,20 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/routes/AppRouter";
 
+const MOCK_USER = {
+  id: "11111111-1111-1111-1111-111111111111",
+  full_name: "Alice Tester",
+  email: "alice@example.com",
+  account_status: "active",
+  created_at: "2026-12-04T08:00:00Z",
+  updated_at: "2026-12-04T08:00:00Z",
+  storage_quota: {
+    max_storage_bytes: 5368709120,
+    used_storage_bytes: 0,
+    updated_at: "2026-12-04T08:00:00Z",
+  },
+};
+
 function renderAtRoute(initialPath: string) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
@@ -12,17 +26,27 @@ function renderAtRoute(initialPath: string) {
   );
 }
 
-describe("CloudVault Module 1 UI Routes & Components", () => {
+describe("CloudVault Module 2 Auth, Protected Routes & UI", () => {
   beforeEach(() => {
+    document.cookie = "cloudvault_csrf_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          status: "healthy",
-          application: "CloudVault",
-        }),
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ status: "healthy", application: "CloudVault" }),
+          };
+        }
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({
+            error: { code: "HTTP_401", message: "Unauthorized" },
+          }),
+        };
       }),
     );
   });
@@ -32,7 +56,7 @@ describe("CloudVault Module 1 UI Routes & Components", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the landing page with official title, tagline, and live API status", async () => {
+  it("renders the landing page with auth CTAs and live API status", async () => {
     renderAtRoute("/");
 
     expect(
@@ -40,76 +64,187 @@ describe("CloudVault Module 1 UI Routes & Components", () => {
         name: /CloudVault — A Serverless, Zero-Trust Cloud File Storage and Sharing System/i,
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/Your Files\. Your Control\. Your Secure Cloud\./i).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /Sign In/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /Create Account/i }).length).toBeGreaterThan(0);
 
     await waitFor(() => {
       expect(screen.getByText(/Backend Online/i)).toBeInTheDocument();
     });
   });
 
-  it("navigates across all workspace shell pages", async () => {
-    const user = userEvent.setup();
-    renderAtRoute("/app");
+  it("redirects unauthenticated users from protected workspace routes to /login", async () => {
+    renderAtRoute("/app/files");
 
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByText(/No files stored yet/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: /Sign in to CloudVault/i }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("validates registration client-side, surfaces server errors, and redirects to dashboard on success", async () => {
+    const user = userEvent.setup();
+    let attempt = 0;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ status: "healthy", application: "CloudVault" }),
+          };
+        }
+        if (url.endsWith("/auth/register")) {
+          attempt += 1;
+          if (attempt === 1) {
+            return {
+              ok: false,
+              status: 409,
+              json: async () => ({
+                error: {
+                  code: "HTTP_409",
+                  message: "An account with this email address already exists.",
+                },
+              }),
+            };
+          }
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              access_token: "jwt-access-token",
+              token_type: "bearer",
+              expires_in: 900,
+              user: MOCK_USER,
+            }),
+          };
+        }
+        return {
+          ok: false,
+          status: 404,
+          json: async () => ({ error: { code: "HTTP_404", message: "Not found" } }),
+        };
+      }),
+    );
+
+    renderAtRoute("/register");
+
+    await user.type(screen.getByLabelText("Full name"), "Alice Tester");
+    await user.type(screen.getByLabelText("Email address"), "alice@example.com");
+    await user.type(screen.getByLabelText("Password"), "weak");
+    await user.type(screen.getByLabelText("Confirm password"), "weak");
+    await user.click(screen.getByRole("button", { name: /Create Account/i }));
+
+    expect(
+      screen.getByText(/Password must be at least 10 characters long\./i),
+    ).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Password"));
+    await user.clear(screen.getByLabelText("Confirm password"));
+    await user.type(screen.getByLabelText("Password"), "Vault@Strong2026!");
+    await user.type(screen.getByLabelText("Confirm password"), "Vault@Strong2026!");
+
+    await user.click(screen.getByRole("button", { name: /Create Account/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/An account with this email address already exists\./i),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Create Account/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    });
+    expect(screen.getAllByText("Alice Tester").length).toBeGreaterThan(0);
+  });
+
+  it("logs in, navigates protected workspace pages, and logs out back to /login", async () => {
+    const user = userEvent.setup();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ status: "healthy", application: "CloudVault" }),
+          };
+        }
+        if (url.endsWith("/auth/login")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              access_token: "jwt-login-token",
+              token_type: "bearer",
+              expires_in: 900,
+              user: MOCK_USER,
+            }),
+          };
+        }
+        if (url.includes("/files")) {
+          if (url.endsWith("/files/activities")) {
+            return {
+              ok: true,
+              status: 200,
+              json: async () => ({ items: [] }),
+            };
+          }
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: [],
+              total: 0,
+              page: 1,
+              page_size: 12,
+              total_pages: 1,
+            }),
+          };
+        }
+        if (url.endsWith("/auth/logout")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ message: "Logged out successfully." }),
+          };
+        }
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({ error: { code: "HTTP_401", message: "Unauthorized" } }),
+        };
+      }),
+    );
+
+    renderAtRoute("/login");
+
+    await user.type(screen.getByLabelText("Email address"), "alice@example.com");
+    await user.type(screen.getByLabelText("Password"), "Vault@Strong2026!");
+    await user.click(screen.getByRole("button", { name: /Sign In/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    });
 
     await user.click(screen.getByRole("link", { name: "Files" }));
     expect(screen.getByRole("heading", { name: "Files" })).toBeInTheDocument();
-    expect(screen.getByText(/Your file vault is empty/i)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("link", { name: "Folders" }));
-    expect(screen.getByRole("heading", { name: "Folders" })).toBeInTheDocument();
-    expect(screen.getByText(/No folders created yet/i)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("link", { name: "Sharing" }));
-    expect(screen.getByRole("heading", { name: "Sharing" })).toBeInTheDocument();
-    expect(screen.getByText(/No active share links/i)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("link", { name: "Activity" }));
-    expect(screen.getByRole("heading", { name: "Activity" })).toBeInTheDocument();
-    expect(screen.getByText(/No audit activity recorded yet/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Security" }));
     expect(screen.getByRole("heading", { name: "Security" })).toBeInTheDocument();
-    expect(screen.getByText(/Zero-Trust Security Overview/i)).toBeInTheDocument();
-  });
+    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
 
-  it("supports sample layout inspection, search, category filter, and grid/list toggle on Files page", async () => {
-    const user = userEvent.setup();
-    renderAtRoute("/app/files");
-
-    await user.click(
-      screen.getByRole("button", { name: /Inspect Sample Layout Data/i }),
-    );
-
-    expect(
-      screen.getByText("zero-trust-threat-model-v2.pdf"),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /List view/i }));
-    expect(screen.getByRole("table")).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText("Search files"), "topology");
-    expect(screen.getByText("architecture-topology.png")).toBeInTheDocument();
-    expect(
-      screen.queryByText("zero-trust-threat-model-v2.pdf"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("opens an informative Module 1 dialog instead of pretending upload works", async () => {
-    const user = userEvent.setup();
-    renderAtRoute("/app/files");
-
-    const uploadButtons = screen.getAllByRole("button", { name: /Upload File/i });
-    await user.click(uploadButtons[0]);
-
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Upload File — Available in Module 3/i),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Sign out/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: /Sign in to CloudVault/i }),
+      ).toBeInTheDocument();
+    });
   });
 
   it("renders NotFoundPage for unknown routes", () => {

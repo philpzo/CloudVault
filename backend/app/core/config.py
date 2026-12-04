@@ -2,13 +2,15 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ROOT_ENV_FILE = PROJECT_ROOT / ".env"
+
+_DEV_DEFAULT_JWT_SECRET = "dev-only-insecure-cloudvault-jwt-secret-change-in-env-32b"
 
 
 class Settings(BaseSettings):
@@ -23,7 +25,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "CloudVault"
     APP_ENV: str = "development"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "0.5.0"
     API_V1_PREFIX: str = "/api/v1"
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8000
@@ -35,9 +37,40 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str | None = None
     REDIS_URL: str | None = None
-    MINIO_ENDPOINT: str | None = None
+
+    # MinIO / S3-Compatible Object Storage (Module 3)
+    MINIO_ENDPOINT: str = "localhost:9000"
+    MINIO_PUBLIC_ENDPOINT: str | None = None
+    MINIO_REGION: str = "us-east-1"
+    MINIO_APP_ACCESS_KEY: str | None = None
+    MINIO_APP_SECRET_KEY: str | None = None
     MINIO_BUCKET_NAME: str = "cloudvault-private"
     MINIO_USE_SSL: bool = False
+
+    MAX_UPLOAD_SIZE_BYTES: int = 50 * 1024 * 1024  # 50 MiB
+    MAX_PRESIGNED_EXPIRE_SECONDS: int = 900  # 15 minutes hard cap
+    PRESIGNED_UPLOAD_EXPIRE_SECONDS: int = 300
+    PRESIGNED_DOWNLOAD_EXPIRE_SECONDS: int = 300
+
+    SECURITY_FAILURE_ALERT_THRESHOLD: int = 5
+    SECURITY_FAILURE_WINDOW_SECONDS: int = 300
+
+    # Authentication & Session Security (Module 2)
+    JWT_SECRET_KEY: str = _DEV_DEFAULT_JWT_SECRET
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ISSUER: str = "cloudvault-api"
+    JWT_AUDIENCE: str = "cloudvault-client"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    REFRESH_COOKIE_NAME: str = "cloudvault_refresh_token"
+    CSRF_COOKIE_NAME: str = "cloudvault_csrf_token"
+    COOKIE_SECURE: bool = False
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+
+    DEFAULT_STORAGE_QUOTA_BYTES: int = 5 * 1024 * 1024 * 1024  # 5 GiB
+    AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = 20
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
@@ -66,6 +99,39 @@ class Settings(BaseSettings):
         if not cleaned.startswith("/"):
             cleaned = f"/{cleaned}"
         return cleaned.rstrip("/") or "/api/v1"
+
+    @model_validator(mode="after")
+    def validate_presigned_limits(self) -> "Settings":
+        """Ensure signed storage URL lifetimes remain strictly short-lived."""
+        if not (1 <= self.PRESIGNED_UPLOAD_EXPIRE_SECONDS <= self.MAX_PRESIGNED_EXPIRE_SECONDS):
+            raise ValueError(
+                f"PRESIGNED_UPLOAD_EXPIRE_SECONDS must be between 1 and {self.MAX_PRESIGNED_EXPIRE_SECONDS}."
+            )
+        if not (1 <= self.PRESIGNED_DOWNLOAD_EXPIRE_SECONDS <= self.MAX_PRESIGNED_EXPIRE_SECONDS):
+            raise ValueError(
+                f"PRESIGNED_DOWNLOAD_EXPIRE_SECONDS must be between 1 and {self.MAX_PRESIGNED_EXPIRE_SECONDS}."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        """Enforce non-default secrets and HTTPS cookies outside local dev/test."""
+        env_lower = self.APP_ENV.strip().lower()
+        if env_lower not in {"development", "test"}:
+            if (
+                not self.JWT_SECRET_KEY
+                or self.JWT_SECRET_KEY == _DEV_DEFAULT_JWT_SECRET
+                or self.JWT_SECRET_KEY.startswith("change_me")
+                or len(self.JWT_SECRET_KEY) < 32
+            ):
+                raise ValueError(
+                    "JWT_SECRET_KEY must be set to a strong >=32 char secret in non-development environments."
+                )
+            if not self.COOKIE_SECURE:
+                raise ValueError(
+                    "COOKIE_SECURE must be true in non-development environments."
+                )
+        return self
 
 
 @lru_cache

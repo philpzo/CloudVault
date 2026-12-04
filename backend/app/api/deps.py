@@ -1,0 +1,96 @@
+"""Shared FastAPI dependencies for authentication and database access."""
+
+import uuid
+
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.adapters.storage import StorageAdapter, get_minio_storage_adapter
+from app.core.config import Settings, get_settings
+from app.core.security import TokenValidationError, decode_access_token
+from app.database.session import get_db
+from app.models.user import User
+from app.services.security_log_service import record_security_event
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> User:
+    """Authenticate an incoming Bearer JWT and return the active User record."""
+    client_ip = request.client.host if request.client else None
+
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        record_security_event(
+            None,
+            user_id=None,
+            action="auth_missing_credentials",
+            outcome="denied",
+            detail=f"Missing Bearer token on {request.method} {request.url.path}.",
+            ip_address=client_ip,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication credentials were not provided.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    try:
+        payload = decode_access_token(credentials.credentials, settings)
+        user_id = uuid.UUID(str(payload["sub"]))
+    except (TokenValidationError, ValueError) as exc:
+        record_security_event(
+            None,
+            user_id=None,
+            action="auth_invalid_token",
+            outcome="denied",
+            detail=f"Rejected Bearer JWT on {request.method} {request.url.path}.",
+            ip_address=client_ip,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    user = db.scalar(
+        select(User)
+        .options(selectinload(User.storage_quota))
+        .where(User.id == user_id)
+    )
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authenticated user no longer exists.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if user.account_status != "active":
+        record_security_event(
+            db,
+            user_id=user.id,
+            action="auth_inactive_account",
+            outcome="denied",
+            detail="Inactive account attempted protected API access.",
+            ip_address=client_ip,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is inactive.",
+        )
+
+    return user
+
+
+def get_storage_adapter() -> StorageAdapter:
+    """Provide the configured object storage adapter (MinIO locally)."""
+    return get_minio_storage_adapter()

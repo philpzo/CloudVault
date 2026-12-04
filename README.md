@@ -4,7 +4,7 @@
 > *Your Files. Your Control. Your Secure Cloud.*
 
 **Developer:** Sujan S  
-**Current Stage:** Module 1 — Foundation and Premium UI (Local-First)
+**Current Stage:** Module 5 — Zero-Trust Authorization and Access Control (Local-First)
 
 ---
 
@@ -13,13 +13,13 @@
 CloudVault is a full-stack, serverless-ready cloud file storage and sharing platform designed around zero-trust authorization, private object storage, expiring/revocable links, auditability, and storage analytics.
 
 Development follows a **local-first** workflow:
-- **Local Object Storage:** MinIO (S3-compatible private bucket; AWS S3 / AWS KMS will be integrated in later modules)
-- **Local Relational Database:** PostgreSQL via SQLAlchemy foundation
+- **Local Object Storage:** MinIO (S3-compatible private bucket with separate admin and least-privilege app credentials; AWS S3 / AWS KMS will be integrated in later phases)
+- **Local Relational Database:** PostgreSQL via SQLAlchemy 2.0 + Alembic migrations
 - **Local Cache / Coordination:** Redis
-- **Backend API:** FastAPI (Python)
+- **Backend API:** FastAPI (Python) with Argon2id + JWT + HttpOnly refresh-session rotation + deny-by-default zero-trust permission engine
 - **Frontend Web App:** React, TypeScript, Vite, Tailwind CSS
 
-> **Module 1 Scope Notice:** Module 1 establishes the project architecture, design system, all initial UI page shells (Landing, Dashboard, Files, Folders, Sharing, Activity, Security), the FastAPI `/api/v1/health` foundation, and Docker Compose local infrastructure. Authentication, file uploads/downloads, sharing operations, and database business logic are intentionally deferred to later modules.
+> **Module 5 Scope Notice:** Module 5 implements the centralized deny-by-default permission engine (`read`, `upload`, `download`, `rename`, `move`, `delete`, `share`), `resource_permissions` grants/revocation, strict schema `extra="forbid"` IDOR protection, presigned URL TTL upper bounds, security audit logging with repeated-failure detection, and [docs/SECURITY.md](docs/SECURITY.md). Public expiring share links arrive in Module 6.
 
 ---
 
@@ -27,10 +27,10 @@ Development follows a **local-first** workflow:
 
 ```text
 cloudvault/
-├── backend/                 # FastAPI application, configuration, logging, SQLAlchemy base, tests
-├── frontend/                # React + TypeScript + Vite + Tailwind CSS UI foundation & tests
+├── backend/                 # FastAPI app, SQLAlchemy models, Alembic migrations, auth & tests
+├── frontend/                # React + TypeScript + Vite UI, AuthContext, protected routes & tests
 ├── infrastructure/          # Docker Compose (PostgreSQL, MinIO, Redis) & bucket init scripts
-├── docs/                    # Architecture and local setup documentation
+├── docs/                    # Architecture, Setup, Database, and API documentation
 ├── .env.example             # Environment variable template (never commit .env)
 ├── .gitignore
 └── README.md
@@ -40,7 +40,7 @@ cloudvault/
 
 ## Quick Start
 
-See [docs/SETUP.md](docs/SETUP.md) for full installation, environment configuration, Docker startup, and test commands, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the Module 1 architectural design.
+See [docs/SETUP.md](docs/SETUP.md) for installation and execution commands, [docs/DATABASE.md](docs/DATABASE.md) for schema & Alembic details, [docs/API.md](docs/API.md) for endpoint contracts, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for overall architecture.
 
 ### 1. Configure Environment
 ```powershell

@@ -1,12 +1,12 @@
 # ==============================================================================
-# CloudVault — Manual Private MinIO Bucket Initialization (PowerShell)
-# Ensures the local S3-compatible bucket exists with private access (no public policy).
+# CloudVault — Manual Private MinIO Bucket & Least-Privilege App User Init (PowerShell)
 # ==============================================================================
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir = Resolve-Path (Join-Path $ScriptDir "..\..")
 $EnvFile = Join-Path $RootDir ".env"
+$PolicyFile = Join-Path $RootDir "infrastructure\minio\cloudvault-app-policy.json"
 
 if (Test-Path $EnvFile) {
     Get-Content $EnvFile | ForEach-Object {
@@ -24,18 +24,24 @@ if (Test-Path $EnvFile) {
 
 $MinioUser = $env:MINIO_ROOT_USER
 $MinioPass = $env:MINIO_ROOT_PASSWORD
+$AppAccessKey = $env:MINIO_APP_ACCESS_KEY
+$AppSecretKey = $env:MINIO_APP_SECRET_KEY
 $BucketName = if ($env:MINIO_BUCKET_NAME) { $env:MINIO_BUCKET_NAME } else { "cloudvault-private" }
 
 if (-not $MinioUser -or -not $MinioPass) {
     throw "MINIO_ROOT_USER and MINIO_ROOT_PASSWORD must be configured in .env or environment variables."
 }
+if (-not $AppAccessKey -or -not $AppSecretKey) {
+    throw "MINIO_APP_ACCESS_KEY and MINIO_APP_SECRET_KEY must be configured in .env or environment variables."
+}
 
-$cmd = "mc alias set cloudvault http://minio:9000 '$MinioUser' '$MinioPass' && mc mb --ignore-existing cloudvault/'$BucketName' && mc anonymous set none cloudvault/'$BucketName' && mc version enable cloudvault/'$BucketName'"
+$cmd = "mc alias set cloudvault http://minio:9000 '$MinioUser' '$MinioPass' && mc mb --ignore-existing cloudvault/'$BucketName' && mc anonymous set none cloudvault/'$BucketName' && mc version enable cloudvault/'$BucketName' && mc admin user add cloudvault '$AppAccessKey' '$AppSecretKey' && mc admin policy create cloudvault cloudvault-app-policy /tmp/cloudvault-app-policy.json && mc admin policy attach cloudvault cloudvault-app-policy --user '$AppAccessKey'"
 
 docker run --rm `
     --network cloudvault_network `
+    -v "${PolicyFile}:/tmp/cloudvault-app-policy.json:ro" `
     --entrypoint /bin/sh `
     minio/mc:RELEASE.2025-02-15T10-36-16Z `
     -c $cmd
 
-Write-Host "Verified private MinIO bucket: $BucketName (anonymous access: none)"
+Write-Host "Verified private MinIO bucket ($BucketName) and app user ($AppAccessKey)"

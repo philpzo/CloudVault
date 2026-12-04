@@ -3,10 +3,13 @@
 from typing import Any
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.adapters.storage import StorageAdapterError
 from app.core.logging import get_logger, request_id_ctx
 
 logger = get_logger("cloudvault.exceptions")
@@ -68,7 +71,7 @@ async def validation_exception_handler(
         content=_build_error_payload(
             code="VALIDATION_ERROR",
             message="Request validation failed",
-            details=exc.errors(),
+            details=jsonable_encoder(exc.errors()),
         ),
     )
 
@@ -90,8 +93,57 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     )
 
 
+async def database_exception_handler(
+    request: Request, exc: SQLAlchemyError
+) -> JSONResponse:
+    """Handle database errors safely without leaking SQL or schema details."""
+    logger.exception(
+        "Database error on %s %s",
+        request.method,
+        request.url.path,
+        exc_info=exc,
+    )
+    if isinstance(exc, IntegrityError):
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content=_build_error_payload(
+                code="DATABASE_CONFLICT",
+                message="A conflicting record already exists.",
+            ),
+        )
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content=_build_error_payload(
+            code="DATABASE_UNAVAILABLE",
+            message="Database service is currently unavailable.",
+        ),
+    )
+
+
+async def storage_exception_handler(
+    request: Request, exc: StorageAdapterError
+) -> JSONResponse:
+    """Handle object storage errors safely without leaking internal endpoints/keys."""
+    logger.exception(
+        "Object storage error on %s %s: %s",
+        request.method,
+        request.url.path,
+        exc,
+        exc_info=exc,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content=_build_error_payload(
+            code="STORAGE_UNAVAILABLE",
+            message="Object storage service is currently unavailable.",
+        ),
+    )
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register centralized exception handlers on the FastAPI app."""
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(SQLAlchemyError, database_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(StorageAdapterError, storage_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, unhandled_exception_handler)

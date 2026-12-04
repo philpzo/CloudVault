@@ -1,5 +1,76 @@
 """Pydantic request and response schemas."""
 
-from app.schemas.health import HealthResponse
+from app.schemas.auth import (
+    AuthTokenResponse,
+    LoginRequest,
+    LogoutResponse,
+    RegisterRequest,
+    StorageQuotaResponse,
+    UserResponse,
+)
+from app.schemas.files import (
+    AbortUploadResponse,
+    ActivityListResponse,
+    ActivityLogResponse,
+    BreadcrumbItem,
+    CompleteUploadRequest,
+    DeleteFileResponse,
+    DownloadUrlResponse,
+    FileDetailResponse,
+    FileListResponse,
+    FileRecordResponse,
+    ReconcileStorageResponse,
+    UpdateFileRequest,
+    UploadUrlRequest,
+    UploadUrlResponse,
+)
+from app.schemas.folders import (
+    CreateFolderRequest,
+    DeleteFolderResponse,
+    FolderDetailResponse,
+    FolderListResponse,
+    FolderSummaryResponse,
+    UpdateFolderRequest,
+)
+from app.schemas.health import DatabaseHealthResponse, HealthResponse
+from app.schemas.permissions import (
+    GrantPermissionRequest,
+    PermissionListResponse,
+    PermissionResponse,
+    ShareAuthorizeResponse,
+)
 
-__all__ = ["HealthResponse"]
+__all__ = [
+    "AbortUploadResponse",
+    "ActivityListResponse",
+    "ActivityLogResponse",
+    "AuthTokenResponse",
+    "BreadcrumbItem",
+    "CompleteUploadRequest",
+    "CreateFolderRequest",
+    "DatabaseHealthResponse",
+    "DeleteFileResponse",
+    "DeleteFolderResponse",
+    "DownloadUrlResponse",
+    "FileDetailResponse",
+    "FileListResponse",
+    "FileRecordResponse",
+    "FolderDetailResponse",
+    "FolderListResponse",
+    "FolderSummaryResponse",
+    "GrantPermissionRequest",
+    "HealthResponse",
+    "LoginRequest",
+    "LogoutResponse",
+    "PermissionListResponse",
+    "PermissionResponse",
+    "ReconcileStorageResponse",
+    "RegisterRequest",
+    "ShareAuthorizeResponse",
+    "StorageQuotaResponse",
+    "UpdateFileRequest",
+    "UpdateFolderRequest",
+    "UploadUrlRequest",
+    "UploadUrlResponse",
+    "UserResponse",
+]

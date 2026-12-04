@@ -1,4 +1,5 @@
 import { Link, useOutletContext } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Activity,
   ArrowRight,
@@ -88,6 +89,7 @@ const SECURITY_PILLARS = [
 export function LandingPage() {
   const context = useOutletContext<MarketingContext | undefined>();
   const healthState = context?.healthState ?? "checking";
+  const { isAuthenticated } = useAuth();
 
   return (
     <div>
@@ -96,7 +98,7 @@ export function LandingPage() {
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-12 lg:items-center lg:px-8">
           <div className="lg:col-span-7">
             <Badge variant="accent" className="mb-4">
-              Module 1 • Foundation &amp; Local-First Architecture
+              Module 5 • Zero-Trust Authorization &amp; Security Enforcement
             </Badge>
 
             <h1 className="text-3xl font-bold tracking-tight text-navy-900 sm:text-4xl lg:text-[2.65rem] lg:leading-[1.15]">
@@ -114,14 +116,30 @@ export function LandingPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/app">
-                <Button size="lg" variant="primary">
-                  Open Workspace Shell
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+              {isAuthenticated ? (
+                <Link to="/app">
+                  <Button size="lg" variant="primary">
+                    Open Workspace
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link to="/register">
+                    <Button size="lg" variant="primary">
+                      Create Account
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                  <Link to="/login">
+                    <Button size="lg" variant="outline">
+                      Sign In
+                    </Button>
+                  </Link>
+                </>
+              )}
               <a href="#architecture">
-                <Button size="lg" variant="outline">
+                <Button size="lg" variant="ghost">
                   Inspect Architecture
                 </Button>
               </a>

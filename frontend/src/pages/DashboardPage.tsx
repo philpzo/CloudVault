@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   Activity,
@@ -20,24 +21,57 @@ import {
 } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import {
-  PREVIEW_FILES,
-  PREVIEW_QUOTA_BYTES,
-  PREVIEW_STORAGE_BREAKDOWN,
-} from "@/data/demoPreview";
+import { PREVIEW_QUOTA_BYTES } from "@/data/demoPreview";
+import { useAuth } from "@/hooks/useAuth";
 import type { AppShellContext } from "@/layouts/AppShellLayout";
+import { fetchUserFiles } from "@/services/fileService";
+import type { FileRecordItem } from "@/types/api";
 import { formatBytes } from "@/utils/format";
 
 export function DashboardPage() {
-  const { showPreviewData, openModuleDialog, healthState, healthData, refreshHealth } =
+  const { accessToken } = useAuth();
+  const { user, openModuleDialog, healthState, healthData, refreshHealth } =
     useOutletContext<AppShellContext>();
 
-  const totalPreviewUsed = PREVIEW_STORAGE_BREAKDOWN.reduce(
-    (sum, item) => sum + item.bytes,
-    0,
-  );
-  const usedBytes = showPreviewData ? totalPreviewUsed : 0;
-  const usedPercent = Math.round((usedBytes / PREVIEW_QUOTA_BYTES) * 100);
+  const [recentFiles, setRecentFiles] = useState<FileRecordItem[]>([]);
+  const [filesLoading, setFilesLoading] = useState(true);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const controller = new AbortController();
+    setFilesLoading(true);
+    fetchUserFiles(accessToken, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setRecentFiles(res.items);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRecentFiles([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setFilesLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [accessToken]);
+
+  const quotaMaxBytes = user.storage_quota?.max_storage_bytes ?? PREVIEW_QUOTA_BYTES;
+  const usedBytes = user.storage_quota?.used_storage_bytes ?? 0;
+  const usedPercent = quotaMaxBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaMaxBytes) * 100)) : 0;
+
+  const docBytes = recentFiles
+    .filter((f) => f.category === "documents" || f.category === "code")
+    .reduce((sum, f) => sum + f.size_bytes, 0);
+  const mediaBytes = recentFiles
+    .filter((f) => f.category === "images")
+    .reduce((sum, f) => sum + f.size_bytes, 0);
+  const archiveBytes = recentFiles
+    .filter((f) => f.category === "archives")
+    .reduce((sum, f) => sum + f.size_bytes, 0);
 
   return (
     <div className="space-y-6">
@@ -75,15 +109,15 @@ export function DashboardPage() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-vault-muted">Stored Objects</span>
-              <Badge variant={showPreviewData ? "preview" : "neutral"}>
-                {showPreviewData ? "Sample Preview" : "Empty"}
+              <Badge variant={recentFiles.length > 0 ? "success" : "neutral"}>
+                {recentFiles.length > 0 ? "MinIO Active" : "Empty"}
               </Badge>
             </div>
             <p className="mt-3 text-xl font-bold text-navy-900">
-              {showPreviewData ? PREVIEW_FILES.length : 0}
+              {recentFiles.length}
             </p>
             <p className="mt-2 text-xs text-vault-muted">
-              Private MinIO bucket target: <span className="font-mono">cloudvault-private</span>
+              Private bucket: <span className="font-mono">cloudvault-private</span>
             </p>
           </CardContent>
         </Card>
@@ -92,13 +126,9 @@ export function DashboardPage() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-vault-muted">Active Share Links</span>
-              <Badge variant={showPreviewData ? "preview" : "neutral"}>
-                {showPreviewData ? "Sample Preview" : "None"}
-              </Badge>
+              <Badge variant="neutral">Module 5</Badge>
             </div>
-            <p className="mt-3 text-xl font-bold text-navy-900">
-              {showPreviewData ? "2" : "0"}
-            </p>
+            <p className="mt-3 text-xl font-bold text-navy-900">0</p>
             <p className="mt-2 text-xs text-vault-muted">
               Expiring &amp; revocable links activate in later modules
             </p>
@@ -109,29 +139,29 @@ export function DashboardPage() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-vault-muted">Zero-Trust Posture</span>
-              <Badge variant="accent">Foundation</Badge>
+              <Badge variant="success">Authenticated</Badge>
             </div>
-            <p className="mt-3 text-xl font-bold text-navy-900">Bucket Private</p>
-            <p className="mt-2 text-xs text-vault-muted">
-              Anonymous S3 access disabled; auth pending Module 2
+            <p className="mt-3 truncate text-xl font-bold text-navy-900">
+              {user.full_name}
+            </p>
+            <p className="mt-2 truncate text-xs text-vault-muted">
+              Argon2id + JWT + Private MinIO S3
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Main Split: Storage Usage Preview + Quick Actions */}
+      {/* Main Split: Storage Usage + Quick Actions */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>Storage Usage Preview</CardTitle>
+              <CardTitle>Storage Utilization</CardTitle>
               <CardDescription>
-                Allocation breakdown across encrypted object categories
+                Real-time usage enforced against your PostgreSQL quota record
               </CardDescription>
             </div>
-            <Badge variant={showPreviewData ? "preview" : "neutral"}>
-              {showPreviewData ? "Preview Fixture" : "0 B Used"}
-            </Badge>
+            <Badge variant="success">{formatBytes(usedBytes)} Used</Badge>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="flex items-baseline justify-between">
@@ -140,45 +170,62 @@ export function DashboardPage() {
                   {formatBytes(usedBytes)}
                 </span>
                 <span className="ml-2 text-xs text-vault-muted">
-                  of {formatBytes(PREVIEW_QUOTA_BYTES)} local quota template
+                  of {formatBytes(quotaMaxBytes)} allocated quota
                 </span>
               </div>
               <span className="text-xs font-semibold text-navy-900">{usedPercent}%</span>
             </div>
 
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-porcelain-200">
-              {showPreviewData
-                ? PREVIEW_STORAGE_BREAKDOWN.map((segment) => {
-                    const widthPct = (segment.bytes / PREVIEW_QUOTA_BYTES) * 100;
-                    return (
-                      <div
-                        key={segment.label}
-                        style={{ width: `${widthPct}%` }}
-                        className={segment.colorClass}
-                        title={`${segment.label}: ${formatBytes(segment.bytes)}`}
-                      />
-                    );
-                  })
-                : null}
+              {quotaMaxBytes > 0 ? (
+                <>
+                  <div
+                    style={{ width: `${(docBytes / quotaMaxBytes) * 100}%` }}
+                    className="bg-navy-900"
+                    title={`Documents & Code: ${formatBytes(docBytes)}`}
+                  />
+                  <div
+                    style={{ width: `${(mediaBytes / quotaMaxBytes) * 100}%` }}
+                    className="bg-electric-500"
+                    title={`Images: ${formatBytes(mediaBytes)}`}
+                  />
+                  <div
+                    style={{ width: `${(archiveBytes / quotaMaxBytes) * 100}%` }}
+                    className="bg-indigo-500"
+                    title={`Archives: ${formatBytes(archiveBytes)}`}
+                  />
+                </>
+              ) : null}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              {PREVIEW_STORAGE_BREAKDOWN.map((segment) => (
-                <div
-                  key={segment.label}
-                  className="rounded-lg border border-vault-border bg-porcelain-50 p-3"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-sm ${segment.colorClass}`} />
-                    <span className="text-xs font-medium text-navy-900">
-                      {segment.label}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-sm font-semibold text-navy-900">
-                    {showPreviewData ? formatBytes(segment.bytes) : "0 B"}
-                  </p>
+              <div className="rounded-lg border border-vault-border bg-porcelain-50 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-navy-900" />
+                  <span className="text-xs font-medium text-navy-900">Documents &amp; Code</span>
                 </div>
-              ))}
+                <p className="mt-1.5 text-sm font-semibold text-navy-900">
+                  {formatBytes(docBytes)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-vault-border bg-porcelain-50 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-electric-500" />
+                  <span className="text-xs font-medium text-navy-900">Images</span>
+                </div>
+                <p className="mt-1.5 text-sm font-semibold text-navy-900">
+                  {formatBytes(mediaBytes)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-vault-border bg-porcelain-50 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" />
+                  <span className="text-xs font-medium text-navy-900">Archives</span>
+                </div>
+                <p className="mt-1.5 text-sm font-semibold text-navy-900">
+                  {formatBytes(archiveBytes)}
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -187,46 +234,44 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
-              Module 1 UI controls preview upcoming vault workflows
+              Direct MinIO uploads are live; folders and sharing arrive in Module 4+
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2.5">
-            <Button
-              variant="primary"
-              className="justify-between"
-              onClick={() => openModuleDialog("Upload File", "Module 3 (Storage)")}
-            >
-              <span className="inline-flex items-center gap-2">
-                <Upload className="h-4 w-4" />
-                Upload Encrypted File
-              </span>
-              <Badge variant="navy" className="border-navy-700 bg-navy-800 text-[10px]">
-                Planned
-              </Badge>
-            </Button>
+            <Link to="/app/files" className="w-full">
+              <Button variant="primary" className="w-full justify-between">
+                <span className="inline-flex items-center gap-2">
+                  <Upload className="h-4 w-4" />
+                  Upload File to Private Bucket
+                </span>
+                <Badge variant="navy" className="border-navy-700 bg-navy-800 text-[10px]">
+                  Live
+                </Badge>
+              </Button>
+            </Link>
+
+            <Link to="/app/folders" className="w-full">
+              <Button variant="outline" className="w-full justify-between">
+                <span className="inline-flex items-center gap-2">
+                  <FolderPlus className="h-4 w-4 text-navy-800" />
+                  Manage Nested Folders
+                </span>
+                <Badge variant="success" className="text-[10px]">
+                  Live
+                </Badge>
+              </Button>
+            </Link>
 
             <Button
               variant="outline"
               className="justify-between"
-              onClick={() => openModuleDialog("Create Folder", "Module 3 (Folders)")}
-            >
-              <span className="inline-flex items-center gap-2">
-                <FolderPlus className="h-4 w-4 text-navy-800" />
-                Create Vault Folder
-              </span>
-              <span className="text-xs text-vault-muted">Module 3</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              className="justify-between"
-              onClick={() => openModuleDialog("Create Share Link", "Module 4 (Sharing)")}
+              onClick={() => openModuleDialog("Create Share Link", "Module 5 (Sharing)")}
             >
               <span className="inline-flex items-center gap-2">
                 <Link2 className="h-4 w-4 text-electric-600" />
                 Generate Expiring Share Link
               </span>
-              <span className="text-xs text-vault-muted">Module 4</span>
+              <span className="text-xs text-vault-muted">Module 5</span>
             </Button>
 
             <Link
@@ -235,7 +280,7 @@ export function DashboardPage() {
             >
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-electric-600" />
-                Review Security Architecture
+                Review Security Posture
               </span>
               <ArrowUpRight className="h-4 w-4 text-vault-muted" />
             </Link>
@@ -249,48 +294,48 @@ export function DashboardPage() {
           <div>
             <CardTitle>Recent Files</CardTitle>
             <CardDescription>
-              Latest objects registered in your CloudVault workspace
+              Verified objects stored in your private MinIO bucket
             </CardDescription>
           </div>
           <Link
             to="/app/files"
             className="inline-flex items-center gap-1 text-xs font-semibold text-electric-600 hover:text-electric-700"
           >
-            Open Files View
+            Open Files &amp; Upload
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </CardHeader>
         <CardContent>
-          {healthState === "checking" && !showPreviewData ? (
-            <LoadingState label="Checking backend connectivity..." rows={2} />
-          ) : showPreviewData ? (
+          {filesLoading ? (
+            <LoadingState label="Loading recent files..." rows={2} />
+          ) : recentFiles.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-vault-border text-xs text-vault-muted">
                     <th className="pb-2.5 font-medium">File Name</th>
-                    <th className="pb-2.5 font-medium">Folder</th>
+                    <th className="pb-2.5 font-medium">MIME Type</th>
                     <th className="pb-2.5 font-medium">Size</th>
-                    <th className="pb-2.5 font-medium">Storage Posture</th>
+                    <th className="pb-2.5 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-vault-border/70">
-                  {PREVIEW_FILES.map((file) => (
+                  {recentFiles.slice(0, 5).map((file) => (
                     <tr key={file.id} className="hover:bg-porcelain-50">
                       <td className="py-3 pr-4 font-medium text-navy-900">
                         <span className="inline-flex items-center gap-2">
                           <FileText className="h-4 w-4 text-electric-600" />
-                          {file.name}
+                          {file.original_filename}
                         </span>
                       </td>
                       <td className="py-3 pr-4 font-mono text-xs text-vault-muted">
-                        {file.folderPath}
+                        {file.mime_type}
                       </td>
                       <td className="py-3 pr-4 text-xs text-vault-body">
-                        {formatBytes(file.sizeBytes)}
+                        {formatBytes(file.size_bytes)}
                       </td>
                       <td className="py-3">
-                        <Badge variant="preview">{file.encryptionLabel}</Badge>
+                        <Badge variant="success">Verified</Badge>
                       </td>
                     </tr>
                   ))}
@@ -301,22 +346,21 @@ export function DashboardPage() {
             <EmptyState
               icon={<HardDrive className="h-5 w-5" />}
               title="No files stored yet"
-              badgeText="Module 1 Empty State"
-              description="Your CloudVault bucket is initialized cleanly with zero objects. File upload endpoints and metadata persistence will be enabled in upcoming modules."
+              badgeText="Ready for Upload"
+              description="Upload your first file from the Files workspace to store it privately in MinIO and track usage here."
               action={
-                <Button
-                  size="sm"
-                  onClick={() => openModuleDialog("Upload File", "Module 3 (Storage)")}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload File
-                </Button>
+                <Link to="/app/files">
+                  <Button size="sm">
+                    <Upload className="h-3.5 w-3.5" />
+                    Go to Upload
+                  </Button>
+                </Link>
               }
               secondaryAction={
                 <Link to="/app/activity">
                   <Button size="sm" variant="outline">
                     <Activity className="h-3.5 w-3.5" />
-                    View Activity Shell
+                    View Activity
                   </Button>
                 </Link>
               }

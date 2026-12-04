@@ -126,7 +126,7 @@ export const PREVIEW_ACTIVITY: PreviewActivityItem[] = [
     category: "upload",
     title: "Object upload audit entry template",
     detail: "Will record SHA-256 checksum, byte size, and encryption metadata in later modules.",
-    actorLabel: "Sujan S (Placeholder)",
+    actorLabel: "Account Owner (Sample)",
     timestampLabel: "Layout preview",
   },
   {
@@ -134,7 +134,7 @@ export const PREVIEW_ACTIVITY: PreviewActivityItem[] = [
     category: "share",
     title: "Expiring share link issuance template",
     detail: "Will track signed token generation, TTL expiration, and download limits.",
-    actorLabel: "Sujan S (Placeholder)",
+    actorLabel: "Account Owner (Sample)",
     timestampLabel: "Layout preview",
   },
   {
@@ -142,7 +142,7 @@ export const PREVIEW_ACTIVITY: PreviewActivityItem[] = [
     category: "revoke",
     title: "Immediate link revocation template",
     detail: "Will invalidate active share tokens immediately across edge and Redis cache.",
-    actorLabel: "Sujan S (Placeholder)",
+    actorLabel: "Account Owner (Sample)",
     timestampLabel: "Layout preview",
   },
 ];

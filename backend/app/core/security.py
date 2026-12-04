@@ -1,0 +1,190 @@
+"""Cryptographic primitives, password validation, JWT helpers, and auth rate limiting."""
+
+import hashlib
+import secrets
+import time
+import uuid
+from collections import defaultdict, deque
+from datetime import datetime, timedelta, timezone
+from threading import Lock
+from typing import Any
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+from fastapi import HTTPException, Request, status
+
+from app.core.config import Settings, get_settings
+
+_password_hasher = PasswordHasher(
+    time_cost=3,
+    memory_cost=65536,
+    parallelism=4,
+    hash_len=32,
+    salt_len=16,
+)
+
+
+class TokenValidationError(Exception):
+    """Raised when an access token is invalid, malformed, or expired."""
+
+
+def normalize_email(email: str) -> str:
+    """Normalize email addresses consistently for lookup and uniqueness."""
+    return email.strip().lower()
+
+
+def validate_password_strength(password: str) -> str:
+    """Enforce baseline password complexity requirements."""
+    if len(password) < 10:
+        raise ValueError("Password must be at least 10 characters long.")
+    if len(password) > 128:
+        raise ValueError("Password must not exceed 128 characters.")
+    if not any(ch.isupper() for ch in password):
+        raise ValueError("Password must contain at least one uppercase letter.")
+    if not any(ch.islower() for ch in password):
+        raise ValueError("Password must contain at least one lowercase letter.")
+    if not any(ch.isdigit() for ch in password):
+        raise ValueError("Password must contain at least one digit.")
+    if not any(not ch.isalnum() for ch in password):
+        raise ValueError("Password must contain at least one special character.")
+    return password
+
+
+def hash_password(plain_password: str) -> str:
+    """Hash a plain-text password with Argon2id."""
+    return _password_hasher.hash(plain_password)
+
+
+def verify_password(plain_password: str, password_hash: str) -> bool:
+    """Verify a plain-text password against an Argon2 hash."""
+    try:
+        return _password_hasher.verify(password_hash, plain_password)
+    except (VerifyMismatchError, InvalidHashError, VerificationError):
+        return False
+
+
+def password_needs_rehash(password_hash: str) -> bool:
+    """Return True if an Argon2 hash should be upgraded to current parameters."""
+    return _password_hasher.check_needs_rehash(password_hash)
+
+
+def create_access_token(
+    *,
+    user_id: uuid.UUID,
+    email: str,
+    settings: Settings,
+    expires_delta: timedelta | None = None,
+) -> tuple[str, int]:
+    """Create a signed short-lived access JWT and return (token, expires_in_seconds)."""
+    now = datetime.now(timezone.utc)
+    delta = expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    expires_at = now + delta
+
+    payload: dict[str, Any] = {
+        "sub": str(user_id),
+        "email": email,
+        "type": "access",
+        "iss": settings.JWT_ISSUER,
+        "aud": settings.JWT_AUDIENCE,
+        "jti": str(uuid.uuid4()),
+        "iat": int(now.timestamp()),
+        "exp": int(expires_at.timestamp()),
+    }
+    token = jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+    return token, max(int(delta.total_seconds()), 1)
+
+
+def decode_access_token(token: str, settings: Settings) -> dict[str, Any]:
+    """Validate JWT signature, expiry, issuer, audience, and required claims."""
+    try:
+        payload = jwt.decode(
+            token,
+            settings.JWT_SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
+            issuer=settings.JWT_ISSUER,
+            audience=settings.JWT_AUDIENCE,
+            options={
+                "require": ["sub", "exp", "iat", "iss", "aud", "jti", "type"],
+                "verify_exp": True,
+            },
+        )
+    except jwt.InvalidTokenError as exc:
+        raise TokenValidationError("Invalid or expired access token.") from exc
+
+    if payload.get("type") != "access":
+        raise TokenValidationError("Invalid token type.")
+
+    try:
+        uuid.UUID(str(payload["sub"]))
+    except ValueError as exc:
+        raise TokenValidationError("Malformed subject claim.") from exc
+
+    return payload
+
+
+def generate_opaque_token() -> str:
+    """Generate a high-entropy opaque refresh token."""
+    return secrets.token_urlsafe(48)
+
+
+def hash_refresh_token(raw_token: str) -> str:
+    """Hash a raw refresh token with SHA-256 before database persistence."""
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def generate_csrf_token() -> str:
+    """Generate a CSPRNG token for double-submit CSRF cookie verification."""
+    return secrets.token_urlsafe(32)
+
+
+def verify_csrf_tokens(cookie_token: str | None, header_token: str | None) -> bool:
+    """Verify double-submit CSRF cookie and header match in constant time."""
+    if not cookie_token or not header_token:
+        return False
+    return secrets.compare_digest(cookie_token, header_token)
+
+
+class AuthRateLimiter:
+    """Sliding-window in-memory rate limiter for auth endpoints."""
+
+    def __init__(self) -> None:
+        self._attempts: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = Lock()
+
+    def check(self, key: str, max_attempts: int, window_seconds: int) -> None:
+        now = time.monotonic()
+        cutoff = now - window_seconds
+        with self._lock:
+            bucket = self._attempts[key]
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if len(bucket) >= max_attempts:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Too many authentication attempts. Please try again shortly.",
+                )
+            bucket.append(now)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._attempts.clear()
+
+
+auth_rate_limiter = AuthRateLimiter()
+
+
+def enforce_auth_rate_limit(request: Request) -> None:
+    """FastAPI dependency enforcing rate limits on sensitive auth endpoints."""
+    settings = get_settings()
+    client_ip = request.client.host if request.client else "unknown"
+    key = f"{request.url.path}:{client_ip}"
+    auth_rate_limiter.check(
+        key=key,
+        max_attempts=settings.AUTH_RATE_LIMIT_MAX_ATTEMPTS,
+        window_seconds=settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    )

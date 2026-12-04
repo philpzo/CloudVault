@@ -1,0 +1,415 @@
+"""Centralized deny-by-default zero-trust authorization service."""
+
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.permissions import PermissionAction, ResourceType
+from app.core.security import normalize_email
+from app.models.file_record import FileRecord
+from app.models.folder import Folder
+from app.models.resource_permission import ResourcePermission
+from app.models.user import User
+from app.services.security_log_service import record_security_event
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
+def verify_active_actor(actor: User) -> None:
+    """Deny any actor that is missing or not in active status."""
+    if actor is None or actor.account_status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is not authorized to perform this action.",
+        )
+
+
+def _find_active_grants(
+    db: Session,
+    *,
+    grantee_user_id: uuid.UUID,
+    resource_type: ResourceType,
+    resource_id: uuid.UUID,
+) -> list[ResourcePermission]:
+    now = _utc_now()
+    rows = list(
+        db.scalars(
+            select(ResourcePermission).where(
+                ResourcePermission.grantee_user_id == grantee_user_id,
+                ResourcePermission.resource_type == resource_type.value,
+                ResourcePermission.resource_id == resource_id,
+                ResourcePermission.is_active.is_(True),
+            )
+        )
+    )
+    return [
+        row
+        for row in rows
+        if row.expires_at is None or _ensure_utc(row.expires_at) > now
+    ]
+
+
+def authorize_file_action(
+    db: Session,
+    *,
+    actor: User,
+    file_id: uuid.UUID,
+    action: PermissionAction,
+    allowed_states: tuple[str, ...] = ("active",),
+    ip_address: str | None = None,
+) -> FileRecord:
+    """Deny-by-default authorization check for all file operations."""
+    verify_active_actor(actor)
+
+    record = db.scalar(select(FileRecord).where(FileRecord.id == file_id))
+    if record is None:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action=f"file_{action.value}_denied",
+            outcome="denied",
+            detail=f"Denied '{action.value}' on non-existent file {file_id}.",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File was not found.",
+        )
+
+    is_owner = record.owner_id == actor.id
+
+    if not is_owner:
+        grants = _find_active_grants(
+            db,
+            grantee_user_id=actor.id,
+            resource_type=ResourceType.FILE,
+            resource_id=record.id,
+        )
+        if not grants:
+            record_security_event(
+                db,
+                user_id=actor.id,
+                action=f"file_{action.value}_denied",
+                outcome="denied",
+                detail=f"Unauthorized '{action.value}' attempt on file {record.id}.",
+                ip_address=ip_address,
+                track_suspicious=True,
+            )
+            # Return 404 to prevent IDOR existence enumeration by unrelated users.
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="File was not found.",
+            )
+
+        if record.status not in allowed_states:
+            record_security_event(
+                db,
+                user_id=actor.id,
+                action=f"file_{action.value}_denied",
+                outcome="denied",
+                detail=f"Denied '{action.value}' on file {record.id} in state '{record.status}'.",
+                file_id=record.id,
+                ip_address=ip_address,
+                track_suspicious=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND
+                if record.status == "deleted"
+                else status.HTTP_409_CONFLICT,
+                detail="File is not available for this operation.",
+            )
+
+        permitted_actions = {grant.action for grant in grants}
+        if action.value not in permitted_actions:
+            record_security_event(
+                db,
+                user_id=actor.id,
+                action=f"file_{action.value}_denied",
+                outcome="denied",
+                detail=f"Insufficient permission for '{action.value}' on shared file {record.id}.",
+                file_id=record.id,
+                ip_address=ip_address,
+                track_suspicious=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"You do not have '{action.value}' permission for this file.",
+            )
+
+        return record
+
+    # Owner state validation
+    if record.status not in allowed_states:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action=f"file_{action.value}_denied",
+            outcome="denied",
+            detail=f"Denied '{action.value}' on file {record.id} in state '{record.status}'.",
+            file_id=record.id if record.status != "deleted" else None,
+            ip_address=ip_address,
+            track_suspicious=False,
+        )
+        if record.status == "deleted":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="File was not found.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Operation '{action.value}' cannot proceed while file is '{record.status}'.",
+        )
+
+    return record
+
+
+def authorize_folder_action(
+    db: Session,
+    *,
+    actor: User,
+    folder_id: uuid.UUID,
+    action: PermissionAction,
+    ip_address: str | None = None,
+) -> Folder:
+    """Deny-by-default authorization check for all folder operations."""
+    verify_active_actor(actor)
+
+    folder = db.scalar(select(Folder).where(Folder.id == folder_id))
+    if folder is None:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action=f"folder_{action.value}_denied",
+            outcome="denied",
+            detail=f"Denied '{action.value}' on non-existent folder {folder_id}.",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Folder was not found.",
+        )
+
+    if folder.owner_id == actor.id:
+        return folder
+
+    grants = _find_active_grants(
+        db,
+        grantee_user_id=actor.id,
+        resource_type=ResourceType.FOLDER,
+        resource_id=folder.id,
+    )
+    if not grants:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action=f"folder_{action.value}_denied",
+            outcome="denied",
+            detail=f"Unauthorized '{action.value}' attempt on folder {folder.id}.",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Folder was not found.",
+        )
+
+    if action.value not in {grant.action for grant in grants}:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action=f"folder_{action.value}_denied",
+            outcome="denied",
+            detail=f"Insufficient permission for '{action.value}' on folder {folder.id}.",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"You do not have '{action.value}' permission for this folder.",
+        )
+
+    return folder
+
+
+def grant_file_permission(
+    db: Session,
+    *,
+    actor: User,
+    file_id: uuid.UUID,
+    grantee_email: str,
+    action: PermissionAction,
+    expires_at: datetime | None = None,
+    ip_address: str | None = None,
+) -> ResourcePermission:
+    """Owner-only operation granting an explicit permission action on an active file."""
+    verify_active_actor(actor)
+    record = authorize_file_action(
+        db,
+        actor=actor,
+        file_id=file_id,
+        action=PermissionAction.SHARE,
+        allowed_states=("active",),
+        ip_address=ip_address,
+    )
+    if record.owner_id != actor.id:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action="permission_grant_denied",
+            outcome="denied",
+            detail=f"Non-owner attempted to grant permissions on file {record.id}.",
+            file_id=record.id,
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the resource owner can manage permissions.",
+        )
+
+    normalized = normalize_email(grantee_email)
+    grantee = db.scalar(select(User).where(User.email == normalized))
+    if grantee is None or grantee.account_status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Target user account was not found.",
+        )
+    if grantee.id == actor.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Owner already possesses full permissions.",
+        )
+
+    existing = db.scalar(
+        select(ResourcePermission).where(
+            ResourcePermission.owner_id == actor.id,
+            ResourcePermission.grantee_user_id == grantee.id,
+            ResourcePermission.resource_type == ResourceType.FILE.value,
+            ResourcePermission.resource_id == record.id,
+            ResourcePermission.action == action.value,
+            ResourcePermission.is_active.is_(True),
+        )
+    )
+    if existing is not None:
+        existing.expires_at = expires_at
+        db.commit()
+        db.refresh(existing)
+        return existing
+
+    perm = ResourcePermission(
+        owner_id=actor.id,
+        grantee_user_id=grantee.id,
+        resource_type=ResourceType.FILE.value,
+        resource_id=record.id,
+        action=action.value,
+        is_active=True,
+        expires_at=expires_at,
+    )
+    db.add(perm)
+    db.flush()
+
+    record_security_event(
+        db,
+        user_id=actor.id,
+        action="permission_granted",
+        outcome="success",
+        detail=f"Granted '{action.value}' on '{record.original_filename}' to {grantee.email}.",
+        file_id=record.id,
+        ip_address=ip_address,
+    )
+    return perm
+
+
+def list_file_permissions(
+    db: Session,
+    *,
+    actor: User,
+    file_id: uuid.UUID,
+    ip_address: str | None = None,
+) -> list[ResourcePermission]:
+    """List permissions on a file (owner only)."""
+    record = authorize_file_action(
+        db,
+        actor=actor,
+        file_id=file_id,
+        action=PermissionAction.SHARE,
+        allowed_states=("active",),
+        ip_address=ip_address,
+    )
+    if record.owner_id != actor.id:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action="permission_list_denied",
+            outcome="denied",
+            detail=f"Non-owner attempted to inspect permissions on file {record.id}.",
+            file_id=record.id,
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the resource owner can view permissions.",
+        )
+    return list(
+        db.scalars(
+            select(ResourcePermission).where(
+                ResourcePermission.owner_id == actor.id,
+                ResourcePermission.resource_type == ResourceType.FILE.value,
+                ResourcePermission.resource_id == record.id,
+            )
+        )
+    )
+
+
+def revoke_permission(
+    db: Session,
+    *,
+    actor: User,
+    permission_id: uuid.UUID,
+    ip_address: str | None = None,
+) -> ResourcePermission:
+    """Owner-only revocation of an active resource permission."""
+    verify_active_actor(actor)
+    perm = db.scalar(
+        select(ResourcePermission).where(ResourcePermission.id == permission_id)
+    )
+    if perm is None or perm.owner_id != actor.id:
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action="permission_revoke_denied",
+            outcome="denied",
+            detail=f"Unauthorized attempt to revoke permission {permission_id}.",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Permission grant was not found.",
+        )
+
+    if perm.is_active:
+        perm.is_active = False
+        perm.revoked_at = _utc_now()
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action="permission_revoked",
+            outcome="success",
+            detail=f"Revoked '{perm.action}' permission on {perm.resource_type} {perm.resource_id}.",
+            file_id=perm.resource_id if perm.resource_type == ResourceType.FILE.value else None,
+            ip_address=ip_address,
+        )
+    return perm
