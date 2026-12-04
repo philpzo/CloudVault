@@ -1,0 +1,45 @@
+import { cn } from "@/utils/cn";
+
+export function Skeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("animate-pulse rounded-md bg-porcelain-200", className)}
+    />
+  );
+}
+
+interface LoadingStateProps {
+  label?: string;
+  rows?: number;
+  className?: string;
+}
+
+export function LoadingState({
+  label = "Loading workspace...",
+  rows = 3,
+  className,
+}: LoadingStateProps) {
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      className={cn(
+        "space-y-3 rounded-xl border border-vault-border bg-white p-5",
+        className,
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="h-4 w-20" />
+      </div>
+      {Array.from({ length: rows }).map((_, index) => (
+        <div key={index} className="space-y-2 pt-1">
+          <Skeleton className="h-3.5 w-full" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+      ))}
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}

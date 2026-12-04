@@ -1,0 +1,97 @@
+"""Centralized FastAPI exception handling and error response formatting."""
+
+from typing import Any
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.core.logging import get_logger, request_id_ctx
+
+logger = get_logger("cloudvault.exceptions")
+
+
+def _build_error_payload(
+    *,
+    code: str,
+    message: str,
+    details: Any = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "error": {
+            "code": code,
+            "message": message,
+        }
+    }
+    request_id = request_id_ctx.get()
+    if request_id:
+        payload["error"]["request_id"] = request_id
+    if details is not None:
+        payload["error"]["details"] = details
+    return payload
+
+
+async def http_exception_handler(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    """Handle FastAPI and Starlette HTTP exceptions uniformly."""
+    logger.warning(
+        "HTTP exception on %s %s: status=%s detail=%s",
+        request.method,
+        request.url.path,
+        exc.status_code,
+        exc.detail,
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=_build_error_payload(
+            code=f"HTTP_{exc.status_code}",
+            message=str(exc.detail) if exc.detail else "Request failed",
+        ),
+        headers=exc.headers,
+    )
+
+
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    """Handle Pydantic/FastAPI request validation errors uniformly."""
+    logger.warning(
+        "Validation error on %s %s: %s",
+        request.method,
+        request.url.path,
+        exc.errors(),
+    )
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=_build_error_payload(
+            code="VALIDATION_ERROR",
+            message="Request validation failed",
+            details=exc.errors(),
+        ),
+    )
+
+
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Catch unexpected errors without leaking internal tracebacks."""
+    logger.exception(
+        "Unhandled server exception on %s %s",
+        request.method,
+        request.url.path,
+        exc_info=exc,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content=_build_error_payload(
+            code="INTERNAL_SERVER_ERROR",
+            message="An unexpected internal error occurred.",
+        ),
+    )
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    """Register centralized exception handlers on the FastAPI app."""
+    app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(Exception, unhandled_exception_handler)

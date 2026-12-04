@@ -1,0 +1,51 @@
+import * as React from "react";
+import { Badge } from "@/components/ui/Badge";
+import { cn } from "@/utils/cn";
+
+interface EmptyStateProps {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  badgeText?: string;
+  action?: React.ReactNode;
+  secondaryAction?: React.ReactNode;
+  className?: string;
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  badgeText,
+  action,
+  secondaryAction,
+  className,
+}: EmptyStateProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center",
+        className,
+      )}
+    >
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-vault-border bg-porcelain-100 text-navy-800">
+        {icon}
+      </div>
+      {badgeText ? (
+        <Badge variant="preview" className="mb-2.5">
+          {badgeText}
+        </Badge>
+      ) : null}
+      <h3 className="text-base font-semibold text-navy-900">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-vault-muted">
+        {description}
+      </p>
+      {action || secondaryAction ? (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          {action}
+          {secondaryAction}
+        </div>
+      ) : null}
+    </div>
+  );
+}
