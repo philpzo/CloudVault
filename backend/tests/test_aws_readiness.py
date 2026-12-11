@@ -60,9 +60,12 @@ def test_aws_s3_adapter_kms_presigning_and_public_access_guard() -> None:
     """AWSS3StorageAdapter enforces SSE-KMS presigned PUT headers, safe GET headers, and PAB checks."""
     captured_calls: list[tuple[str, dict]] = []
 
+    kms_arn = "arn:aws:kms:us-east-1:123456789012:key/test-key-id"
+
     class StubS3Client:
-        def __init__(self, *, block_all: bool = True) -> None:
+        def __init__(self, *, block_all: bool = True, sse_alg: str = "aws:kms") -> None:
             self.block_all = block_all
+            self.sse_alg = sse_alg
 
         def head_bucket(self, **kwargs):
             captured_calls.append(("head_bucket", kwargs))
@@ -78,6 +81,21 @@ def test_aws_s3_adapter_kms_presigning_and_public_access_guard() -> None:
                 }
             }
 
+        def get_bucket_encryption(self, **kwargs):
+            return {
+                "ServerSideEncryptionConfiguration": {
+                    "Rules": [
+                        {
+                            "ApplyServerSideEncryptionByDefault": {
+                                "SSEAlgorithm": self.sse_alg,
+                                "KMSMasterKeyID": kms_arn,
+                            },
+                            "BucketKeyEnabled": True,
+                        }
+                    ]
+                }
+            }
+
         def put_object(self, **kwargs):
             captured_calls.append(("put_object", kwargs))
             return {"ETag": '"abc123"'}
@@ -86,7 +104,6 @@ def test_aws_s3_adapter_kms_presigning_and_public_access_guard() -> None:
             captured_calls.append(("presign", {"method": ClientMethod, "params": Params, "exp": ExpiresIn}))
             return f"https://s3.us-east-1.amazonaws.com/{Params['Bucket']}/{Params['Key']}?X-Amz-Expires={ExpiresIn}"
 
-    kms_arn = "arn:aws:kms:us-east-1:123456789012:key/test-key-id"
     settings = Settings(
         STORAGE_BACKEND="aws_s3",
         AWS_REGION="us-east-1",
