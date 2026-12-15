@@ -1,0 +1,30 @@
+CLOUDVAULT PRESENTATION — BUILD STATUS
+========================================
+
+The complete 12-slide generator (build.js) and speaker notes are ready in
+this folder. The file-generation sandbox is currently unavailable
+(VM_DISK_SPACE_INSUFFICIENT), which blocked running Node to produce the
+final .pptx/PDF in this session.
+
+TO BUILD (30 seconds, on your PC):
+  1. Install Node.js LTS if needed (nodejs.org).
+  2. Open a terminal in this folder (presentation\):
+       npm install pptxgenjs
+       node build.js
+  3. Output: CLOUDVAULT_Presentation.pptx  (embedded notes on every slide)
+
+The script auto-detects certificate.png/.jpg in the uploads folder or
+project root and embeds it on Slide 11; otherwise it shows a labelled
+placeholder (never a fake certificate).
+
+VERIFIED PROJECT FACTS USED IN THE DECK
+- Stack: React+TS frontend (localhost:5173), FastAPI backend (/api/v1)
+- Auth: Argon2id (>=10-char policy), 15-min JWT, refresh rotation HttpOnly, CSRF, rate limits
+- Storage: private MinIO bucket cloudvault-private (anonymous=none), presigned PUT/GET <=15 min (5 min default)
+- DB: PostgreSQL 16 (SQLAlchemy + Alembic), 5 GiB/user quota
+- Jobs: Celery+Redis (worker offline in screenshots — disclosed); ClamAV disabled (disclosed)
+- AWS: S3+KMS / Cognito RS256 / SQS / Lambda / CloudWatch adapters implemented & stub-tested; NOT deployed
+- Tests: 11 backend test files, 60 test functions
+- Screenshots: originals (register, dashboard, files, sharing, activity, security, landing)
+
+SPEAKER NOTES: CLOUDVAULT_Speaker_Notes.html (also embedded in the PPTX).
