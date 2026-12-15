@@ -1,6 +1,6 @@
 """Add Google OAuth identities, auth action tokens, folder shares, permissions, and per-recipient viewing sessions.
 
-Revision ID: 0007_auth_v2_and_advanced_sharing
+Revision ID: 0007_auth_v2_sharing
 Revises: 0006_background_processing
 Create Date: 2026-12-15 10:00:00+00:00
 
@@ -11,7 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "0007_auth_v2_and_advanced_sharing"
+revision: str = "0007_auth_v2_sharing"
 down_revision: Union[str, Sequence[str], None] = "0006_background_processing"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
