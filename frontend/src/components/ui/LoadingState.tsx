@@ -25,7 +25,7 @@ export function LoadingState({
       role="status"
       aria-label={label}
       className={cn(
-        "space-y-3 rounded-xl border border-vault-border bg-white p-5",
+        "space-y-3 rounded-xl border border-vault-border bg-white p-5 dark:bg-slate-900",
         className,
       )}
     >

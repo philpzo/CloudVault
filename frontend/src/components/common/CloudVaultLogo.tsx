@@ -54,7 +54,7 @@ export function CloudVaultLogo({
           className={cn(
             "font-semibold tracking-tight",
             dims.text,
-            inverted ? "text-white" : "text-navy-900",
+            inverted ? "text-white" : "text-navy-900 dark:text-slate-100",
           )}
         >
           CloudVault

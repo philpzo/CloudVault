@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
+import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -51,13 +52,16 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-porcelain-50 px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center bg-porcelain-50 px-4 py-14">
+      <div className="absolute right-4 top-4">
+        <ScreenTypeSelector variant="compact" />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-white dark:bg-philpzo-burgundy">
             <ShieldCheck className="h-5 w-5" />
           </div>
-          <span className="text-xl font-bold tracking-tight text-navy-900">CloudVault</span>
+          <span className="text-xl font-bold tracking-tight text-navy-900 dark:text-slate-100">CloudVault</span>
         </div>
 
         <Card className="shadow-elevated">
@@ -70,7 +74,7 @@ export function ResetPasswordPage() {
           <CardContent className="space-y-4">
             {successMessage ? (
               <div className="space-y-4">
-                <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+                <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{successMessage}</span>
                 </div>
@@ -83,7 +87,7 @@ export function ResetPasswordPage() {
                 {errorMessage ? (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                    className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{errorMessage}</span>
@@ -93,7 +97,7 @@ export function ResetPasswordPage() {
                 <div>
                   <label
                     htmlFor="reset-new-password"
-                    className="mb-1.5 block text-xs font-medium text-navy-800"
+                    className="mb-1.5 block text-xs font-medium text-navy-800 dark:text-slate-200"
                   >
                     New Password
                   </label>
@@ -114,7 +118,7 @@ export function ResetPasswordPage() {
                 <div>
                   <label
                     htmlFor="reset-confirm-password"
-                    className="mb-1.5 block text-xs font-medium text-navy-800"
+                    className="mb-1.5 block text-xs font-medium text-navy-800 dark:text-slate-200"
                   >
                     Confirm New Password
                   </label>

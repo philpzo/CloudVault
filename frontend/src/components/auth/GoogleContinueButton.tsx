@@ -63,7 +63,7 @@ export function GoogleContinueButton({
         type="button"
         onClick={() => void handleGoogleClick()}
         disabled={isRedirecting}
-        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-vault-border bg-white px-4 text-sm font-medium text-navy-900 shadow-sm transition-colors hover:bg-porcelain-50 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-vault-border bg-white px-4 text-sm font-medium text-navy-900 shadow-sm transition-colors hover:bg-porcelain-50 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
       >
         <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -89,7 +89,7 @@ export function GoogleContinueButton({
       {infoMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
         >
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{infoMessage}</span>

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
+import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
 import { cn } from "@/utils/cn";
 
 export interface NavItem {
@@ -119,7 +120,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="border-t border-white/10 p-4 space-y-2.5">
+      <div className="space-y-2.5 border-t border-white/10 p-4">
+        <div>
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Screen Type
+          </p>
+          <ScreenTypeSelector variant="segmented" inverted />
+        </div>
+
         <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-[11px]">
           <div className="flex items-center gap-1.5 font-semibold text-philpzo-gold">
             <Lock className="h-3.5 w-3.5" />
@@ -151,11 +159,11 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
       {isMobileOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-navy-950/60"
+            className="fixed inset-0 bg-navy-950/60 backdrop-blur-[1px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] shadow-elevated">
+          <aside className="relative z-10 h-[100dvh] w-72 max-w-[85vw] shadow-elevated">
             <SidebarContent onNavigate={onCloseMobile} />
           </aside>
         </div>

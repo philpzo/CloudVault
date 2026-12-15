@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
@@ -13,9 +14,9 @@ const config: Config = {
           600: "#28487D",
         },
         porcelain: {
-          50: "#F8FAFC",
-          100: "#F3F6FA",
-          200: "#E8EEF5",
+          50: "rgb(var(--cv-porcelain-50) / <alpha-value>)",
+          100: "rgb(var(--cv-porcelain-100) / <alpha-value>)",
+          200: "rgb(var(--cv-porcelain-200) / <alpha-value>)",
         },
         electric: {
           50: "#EFF6FF",
@@ -25,18 +26,18 @@ const config: Config = {
           700: "#1E40AF",
         },
         vault: {
-          border: "#E2E8F0",
-          muted: "#64748B",
-          ink: "#0B162C",
-          body: "#334155",
+          border: "rgb(var(--cv-vault-border) / <alpha-value>)",
+          muted: "rgb(var(--cv-vault-muted) / <alpha-value>)",
+          ink: "rgb(var(--cv-vault-ink) / <alpha-value>)",
+          body: "rgb(var(--cv-vault-body) / <alpha-value>)",
         },
         philpzo: {
           burgundy: "#55263A",
           "burgundy-dark": "#3E1B2A",
           gold: "#D6A84B",
           "gold-soft": "#F6EBD0",
-          ivory: "#F3EBDD",
-          "ivory-light": "#FAF6EF",
+          ivory: "rgb(var(--cv-philpzo-ivory) / <alpha-value>)",
+          "ivory-light": "rgb(var(--cv-philpzo-ivory-light) / <alpha-value>)",
           charcoal: "#34302D",
         },
       },

@@ -73,7 +73,7 @@ export function GoogleCallbackPage() {
             <>
               <div
                 role="alert"
-                className="w-full rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+                className="w-full rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300"
               >
                 {errorMessage}
               </div>

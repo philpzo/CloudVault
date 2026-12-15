@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
+import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
 import { ProtectedViewer } from "@/components/sharing/ProtectedViewer";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -210,7 +211,10 @@ export function PublicSharePage() {
   const isPendingVerification = shareInfo?.invitation_status === "pending_verification";
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-porcelain-50 px-4 py-12 sm:px-6">
+    <div className="relative flex min-h-screen flex-col justify-center bg-porcelain-50 px-4 py-14 sm:px-6">
+      <div className="absolute right-4 top-4">
+        <ScreenTypeSelector variant="compact" />
+      </div>
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <div className="flex flex-col items-center text-center">
           <Link to="/" className="focus:outline-none">
@@ -233,7 +237,7 @@ export function PublicSharePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {notice ? (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300">
                 {notice}
               </div>
             ) : null}
@@ -241,10 +245,10 @@ export function PublicSharePage() {
             {isLoading || isInitializing ? (
               <LoadingState label="Validating share link..." rows={2} />
             ) : errorStatus === 401 ? (
-              <div className="space-y-4 rounded-xl border border-electric-100 bg-electric-50/70 p-5 text-center">
-                <Lock className="mx-auto h-6 w-6 text-electric-600" />
+              <div className="space-y-4 rounded-xl border border-electric-100 bg-electric-50/70 p-5 text-center dark:border-electric-500/30 dark:bg-electric-500/10">
+                <Lock className="mx-auto h-6 w-6 text-electric-600 dark:text-blue-400" />
                 <div>
-                  <p className="text-sm font-semibold text-navy-900">
+                  <p className="text-sm font-semibold text-navy-900 dark:text-slate-100">
                     Recipient Verification Required
                   </p>
                   <p className="mt-1 text-xs text-vault-body">
@@ -267,7 +271,7 @@ export function PublicSharePage() {
             ) : errorMessage && !shareInfo ? (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700"
+                className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
@@ -280,7 +284,7 @@ export function PublicSharePage() {
                 {errorMessage ? (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                    className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{errorMessage}</span>
@@ -288,7 +292,7 @@ export function PublicSharePage() {
                 ) : null}
 
                 {isPendingVerification ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
                     <div>
                       <p className="font-semibold">Email Verification Required</p>
                       <p className="mt-0.5">
@@ -304,8 +308,8 @@ export function PublicSharePage() {
                 ) : null}
 
                 <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-vault-border bg-porcelain-50 p-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-vault-border bg-white text-electric-600">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-vault-border bg-white text-electric-600 dark:bg-slate-900 dark:text-blue-400">
                       {shareInfo.resource_type === "folder" ? (
                         <Folder className="h-5 w-5" />
                       ) : (
@@ -313,7 +317,7 @@ export function PublicSharePage() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-navy-900">
+                      <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                         {shareInfo.filename}
                       </p>
                       <p className="text-xs text-vault-muted">
@@ -323,7 +327,7 @@ export function PublicSharePage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={isViewOnly ? "warning" : "accent"}>
                       {isViewOnly
                         ? `View Only (${shareInfo.view_duration_minutes ?? 15}m)`
@@ -333,28 +337,28 @@ export function PublicSharePage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 rounded-lg border border-vault-border bg-white p-3 text-xs text-vault-muted">
+                <div className="space-y-1.5 rounded-lg border border-vault-border bg-white p-3 text-xs text-vault-muted dark:bg-slate-900">
                   {shareInfo.owner_email ? (
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>Shared By</span>
-                      <span className="font-medium text-navy-900">
+                      <span className="break-all font-medium text-navy-900 dark:text-slate-100">
                         {shareInfo.owner_name ?? shareInfo.owner_email}
                       </span>
                     </div>
                   ) : null}
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5" />
                       Link Expires
                     </span>
-                    <span className="font-medium text-navy-900">
+                    <span className="font-medium text-navy-900 dark:text-slate-100">
                       {new Date(shareInfo.expires_at).toLocaleString()}
                     </span>
                   </div>
                   {shareInfo.recipient_restricted && user ? (
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>Verified Recipient</span>
-                      <span className="font-medium text-navy-900">{user.email}</span>
+                      <span className="break-all font-medium text-navy-900 dark:text-slate-100">{user.email}</span>
                     </div>
                   ) : null}
                 </div>
@@ -379,7 +383,7 @@ export function PublicSharePage() {
                         Open Shared Folder
                       </Button>
                     ) : (
-                      <div className="space-y-3 rounded-xl border border-vault-border bg-white p-4">
+                      <div className="space-y-3 rounded-xl border border-vault-border bg-white p-4 dark:bg-slate-900">
                         <div className="flex flex-wrap items-center gap-1 text-xs text-vault-muted">
                           {folderContents.breadcrumbs.map((crumb, idx) => (
                             <span key={crumb.id} className="inline-flex items-center gap-1">
@@ -387,7 +391,7 @@ export function PublicSharePage() {
                               <button
                                 type="button"
                                 onClick={() => void handleOpenFolder(crumb.id)}
-                                className="font-medium text-navy-800 hover:text-electric-600"
+                                className="font-medium text-navy-800 hover:text-electric-600 dark:text-slate-200 dark:hover:text-blue-400"
                               >
                                 {crumb.name}
                               </button>
@@ -402,7 +406,7 @@ export function PublicSharePage() {
                                 key={sf.id}
                                 type="button"
                                 onClick={() => void handleOpenFolder(sf.id)}
-                                className="flex items-center gap-2 rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2 text-left text-xs font-medium text-navy-900 hover:border-electric-400"
+                                className="flex items-center gap-2 rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2 text-left text-xs font-medium text-navy-900 hover:border-electric-400 dark:text-slate-100"
                               >
                                 <Folder className="h-4 w-4 text-electric-600" />
                                 <span className="truncate">{sf.name}</span>
@@ -421,7 +425,7 @@ export function PublicSharePage() {
                                 className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs"
                               >
                                 <div className="min-w-0">
-                                  <p className="truncate font-semibold text-navy-900">
+                                  <p className="truncate font-semibold text-navy-900 dark:text-slate-100">
                                     {file.original_filename}
                                   </p>
                                   <p className="text-vault-muted">{formatBytes(file.size_bytes)}</p>

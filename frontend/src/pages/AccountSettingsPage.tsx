@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useOutletContext } from "react-router-dom";
-import { AlertCircle, CheckCircle2, MailCheck, ShieldCheck, UserCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, MailCheck, Monitor, ShieldCheck, UserCheck } from "lucide-react";
+import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -66,6 +67,21 @@ export function AccountSettingsPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
+      <Card className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Monitor className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
+            Screen Type &amp; Appearance
+          </CardTitle>
+          <CardDescription>
+            Choose how CloudVault looks on your device—Light, Dark, or System Default.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ScreenTypeSelector variant="cards" />
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Profile &amp; Verified Identity</CardTitle>
@@ -74,13 +90,13 @@ export function AccountSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl border border-vault-border bg-porcelain-50 p-4">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vault-border bg-porcelain-50 p-4">
+            <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-philpzo-burgundy text-white">
                 <UserCheck className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-navy-900">{user.full_name}</p>
+                <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">{user.full_name}</p>
                 <p className="truncate text-xs text-vault-muted">{user.email}</p>
               </div>
             </div>
@@ -90,7 +106,7 @@ export function AccountSettingsPage() {
           </div>
 
           {!user.email_verified ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
               <span className="inline-flex items-center gap-1.5">
                 <MailCheck className="h-4 w-4 shrink-0" />
                 Verify your email address to activate pending invitations.
@@ -109,21 +125,21 @@ export function AccountSettingsPage() {
           {verifyNotice ? <p className="text-xs text-electric-700">{verifyNotice}</p> : null}
 
           <div className="space-y-2 text-xs">
-            <div className="flex items-center justify-between rounded-lg border border-vault-border px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-vault-border px-3.5 py-2.5">
               <span className="text-vault-body">Sign-In Methods</span>
-              <span className="font-semibold capitalize text-navy-900">
+              <span className="font-semibold capitalize text-navy-900 dark:text-slate-100">
                 {(user.auth_providers && user.auth_providers.length > 0
                   ? user.auth_providers
                   : ["password"]
                 ).join(", ")}
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-lg border border-vault-border px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-vault-border px-3.5 py-2.5">
               <span className="inline-flex items-center gap-1.5 text-vault-body">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 Member Since
               </span>
-              <span className="font-medium text-navy-900">
+              <span className="font-medium text-navy-900 dark:text-slate-100">
                 {new Date(user.created_at).toLocaleDateString()}
               </span>
             </div>
@@ -144,7 +160,7 @@ export function AccountSettingsPage() {
           <form onSubmit={(e) => void handleUpdatePassword(e)} className="space-y-3.5">
             {user.has_password !== false ? (
               <div>
-                <label htmlFor="acc-cur-pw" className="mb-1 block text-xs font-medium text-navy-800">
+                <label htmlFor="acc-cur-pw" className="mb-1 block text-xs font-medium text-navy-800 dark:text-slate-200">
                   Current Password
                 </label>
                 <Input
@@ -158,7 +174,7 @@ export function AccountSettingsPage() {
               </div>
             ) : null}
             <div>
-              <label htmlFor="acc-new-pw" className="mb-1 block text-xs font-medium text-navy-800">
+              <label htmlFor="acc-new-pw" className="mb-1 block text-xs font-medium text-navy-800 dark:text-slate-200">
                 New Password
               </label>
               <Input
@@ -171,7 +187,7 @@ export function AccountSettingsPage() {
               />
             </div>
             <div>
-              <label htmlFor="acc-conf-pw" className="mb-1 block text-xs font-medium text-navy-800">
+              <label htmlFor="acc-conf-pw" className="mb-1 block text-xs font-medium text-navy-800 dark:text-slate-200">
                 Confirm New Password
               </label>
               <Input
@@ -185,12 +201,12 @@ export function AccountSettingsPage() {
             </div>
 
             {pwError ? (
-              <div className="flex items-center gap-2 text-xs text-red-700">
+              <div className="flex items-center gap-2 text-xs text-red-700 dark:text-red-400">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{pwError}</span>
               </div>
             ) : pwSuccess ? (
-              <div className="flex items-center gap-2 text-xs text-emerald-700">
+              <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{pwSuccess}</span>
               </div>

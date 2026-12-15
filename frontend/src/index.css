@@ -3,14 +3,41 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --cv-porcelain-50: 248 250 252;
+    --cv-porcelain-100: 243 246 250;
+    --cv-porcelain-200: 232 238 245;
+    --cv-vault-border: 226 232 240;
+    --cv-vault-muted: 100 116 139;
+    --cv-vault-ink: 11 22 44;
+    --cv-vault-body: 51 65 85;
+    --cv-philpzo-ivory: 243 235 221;
+    --cv-philpzo-ivory-light: 250 246 239;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    --cv-porcelain-50: 9 14 26;
+    --cv-porcelain-100: 21 30 48;
+    --cv-porcelain-200: 30 41 59;
+    --cv-vault-border: 38 52 75;
+    --cv-vault-muted: 148 163 184;
+    --cv-vault-ink: 241 245 249;
+    --cv-vault-body: 203 213 225;
+    --cv-philpzo-ivory: 42 30 39;
+    --cv-philpzo-ivory-light: 28 21 28;
+  }
+
   html {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0b162c;
+    background-color: rgb(var(--cv-porcelain-50));
+    color: rgb(var(--cv-vault-ink));
+    overflow-x: clip;
   }
 
   :focus-visible {

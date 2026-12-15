@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F8FAFC" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem("cloudvault_screen_type") || "system";
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var isDark = pref === "dark" || (pref === "system" && prefersDark);
+          document.documentElement.classList.toggle("dark", isDark);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", isDark ? "#090E1A" : "#F8FAFC");
+        } catch (e) {}
+      })();
+    </script>
     <title>CloudVault — Your Files. Your Control. Your Secure Cloud.</title>
     <meta
       name="description"
@@ -17,7 +32,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-porcelain-50 text-vault-ink antialiased selection:bg-electric-100 selection:text-navy-900">
+  <body class="bg-porcelain-50 text-vault-ink antialiased transition-colors duration-150 selection:bg-electric-100 selection:text-navy-900 dark:selection:bg-electric-600/40 dark:selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

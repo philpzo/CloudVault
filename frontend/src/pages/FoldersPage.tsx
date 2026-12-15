@@ -249,8 +249,8 @@ export function FoldersPage() {
               onClick={() => setCurrentFolderId(null)}
               className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                 currentFolderId === null
-                  ? "bg-porcelain-100 text-navy-900"
-                  : "text-vault-muted hover:bg-porcelain-50 hover:text-navy-900"
+                  ? "bg-porcelain-100 text-navy-900 dark:text-slate-100"
+                  : "text-vault-muted hover:bg-porcelain-50 hover:text-navy-900 dark:hover:text-slate-100"
               }`}
             >
               <Home className="h-3.5 w-3.5" />
@@ -267,8 +267,8 @@ export function FoldersPage() {
                     onClick={() => setCurrentFolderId(crumb.id)}
                     className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                       isLast
-                        ? "bg-porcelain-100 text-navy-900"
-                        : "text-vault-muted hover:bg-porcelain-50 hover:text-navy-900"
+                        ? "bg-porcelain-100 text-navy-900 dark:text-slate-100"
+                        : "text-vault-muted hover:bg-porcelain-50 hover:text-navy-900 dark:hover:text-slate-100"
                     }`}
                   >
                     {crumb.name}
@@ -354,11 +354,11 @@ export function FoldersPage() {
                           onClick={() => setCurrentFolderId(folder.id)}
                           className="flex items-center gap-3 text-left min-w-0 flex-1"
                         >
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-vault-border bg-electric-50 text-electric-600">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-vault-border bg-electric-50 text-electric-600 dark:bg-electric-500/15 dark:text-blue-400">
                             <Folder className="h-5 w-5" />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-navy-900 hover:text-electric-600">
+                            <p className="truncate text-sm font-semibold text-navy-900 hover:text-electric-600 dark:text-slate-100 dark:hover:text-blue-400">
                               {folder.name}
                             </p>
                             <p className="text-xs text-vault-muted">
@@ -373,7 +373,7 @@ export function FoldersPage() {
                             onClick={() => setShareFolder(folder)}
                             aria-label={`Share folder ${folder.name}`}
                             title="Share folder"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded text-vault-muted hover:bg-electric-50 hover:text-electric-600"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-electric-50 hover:text-electric-600 dark:hover:bg-electric-500/15 dark:hover:text-blue-400"
                           >
                             <Share2 className="h-3.5 w-3.5" />
                           </button>
@@ -386,7 +386,7 @@ export function FoldersPage() {
                             }}
                             aria-label={`Rename folder ${folder.name}`}
                             title="Rename folder"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded text-vault-muted hover:bg-porcelain-100 hover:text-navy-900"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-porcelain-100 hover:text-navy-900 dark:hover:text-slate-100"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -395,7 +395,7 @@ export function FoldersPage() {
                             onClick={() => void openMoveFolderDialog(folder)}
                             aria-label={`Move folder ${folder.name}`}
                             title="Move folder"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded text-vault-muted hover:bg-porcelain-100 hover:text-navy-900"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-porcelain-100 hover:text-navy-900 dark:hover:text-slate-100"
                           >
                             <FolderInput className="h-3.5 w-3.5" />
                           </button>
@@ -407,7 +407,7 @@ export function FoldersPage() {
                             }}
                             aria-label={`Delete folder ${folder.name}`}
                             title="Delete empty folder"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded text-vault-muted hover:bg-red-50 hover:text-red-600"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -443,7 +443,7 @@ export function FoldersPage() {
               </CardHeader>
               <CardContent className="overflow-x-auto p-0">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted">
+                  <thead className="hidden border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted md:table-header-group">
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
@@ -455,21 +455,24 @@ export function FoldersPage() {
                   </thead>
                   <tbody className="divide-y divide-vault-border/70">
                     {files.map((file) => (
-                      <tr key={file.id} className="hover:bg-porcelain-50">
-                        <td className="px-5 py-3.5 font-medium text-navy-900">
+                      <tr
+                        key={file.id}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 hover:bg-porcelain-50 md:table-row md:p-0"
+                      >
+                        <td className="min-w-0 flex-1 font-medium text-navy-900 dark:text-slate-100 md:px-5 md:py-3.5">
                           <button
                             type="button"
                             onClick={() => setDetailFile(file)}
-                            className="inline-flex items-center gap-2.5 text-left hover:text-electric-600"
+                            className="inline-flex max-w-full items-center gap-2.5 text-left hover:text-electric-600 dark:hover:text-blue-400"
                           >
                             <FileTypeIcon extension={file.extension} category={file.category} />
-                            <span>{file.original_filename}</span>
+                            <span className="truncate">{file.original_filename}</span>
                           </button>
                         </td>
-                        <td className="px-5 py-3.5 text-xs">
+                        <td className="order-3 text-xs md:order-none md:table-cell md:px-5 md:py-3.5">
                           <Badge variant="neutral">{file.extension.toUpperCase()}</Badge>
                         </td>
-                        <td className="px-5 py-3.5 text-xs">
+                        <td className="order-4 w-full text-xs md:order-none md:w-auto md:table-cell md:px-5 md:py-3.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <ProcessingStatusBadge
                               status={file.processing_status}
@@ -481,13 +484,13 @@ export function FoldersPage() {
                             />
                           </div>
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-vault-body">
+                        <td className="order-5 text-xs text-vault-body md:order-none md:table-cell md:px-5 md:py-3.5">
                           {formatBytes(file.size_bytes)}
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-vault-muted">
+                        <td className="order-6 text-xs text-vault-muted md:order-none md:table-cell md:px-5 md:py-3.5">
                           {new Date(file.created_at).toLocaleDateString()}
                         </td>
-                        <td className="px-5 py-3.5 text-right">
+                        <td className="order-2 ml-auto text-right md:order-none md:ml-0 md:table-cell md:px-5 md:py-3.5">
                           <FileActionsMenu
                             file={file}
                             onViewDetails={setDetailFile}
@@ -622,7 +625,7 @@ export function FoldersPage() {
           <div>
             <label
               htmlFor="move-folder-parent"
-              className="mb-1.5 block text-xs font-medium text-navy-900"
+              className="mb-1.5 block text-xs font-medium text-navy-900 dark:text-slate-200"
             >
               Parent Folder
             </label>
@@ -631,7 +634,7 @@ export function FoldersPage() {
               value={moveFolderParentId}
               onChange={(e) => setMoveFolderParentId(e.target.value)}
               disabled={folderSubmitting}
-              className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/15"
+              className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/15 dark:bg-slate-900 dark:text-slate-100"
             >
               <option value="">Vault Root (/)</option>
               {allFolders.map((folder) => (
@@ -683,7 +686,7 @@ export function FoldersPage() {
           ) : null}
           <p className="text-sm text-vault-body">
             Delete folder{" "}
-            <span className="font-semibold text-navy-900">{deleteFolderTarget?.name}</span>?
+            <span className="font-semibold text-navy-900 dark:text-slate-100">{deleteFolderTarget?.name}</span>?
           </p>
         </div>
       </Dialog>

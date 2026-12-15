@@ -313,10 +313,10 @@ export function SharedWithMePage({
             {pendingInvitations.map((invite) => (
               <div
                 key={invite.share_id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-4 py-3 dark:border-amber-500/30 dark:bg-slate-900"
               >
-                <div>
-                  <p className="text-sm font-semibold text-navy-900">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                     {invite.resource_name}
                   </p>
                   <p className="text-xs text-vault-muted">
@@ -355,7 +355,7 @@ export function SharedWithMePage({
                     <button
                       type="button"
                       onClick={() => void handleOpenFolder(activeFolderShare, crumb.id)}
-                      className="font-medium text-navy-800 hover:text-electric-600"
+                      className="font-medium text-navy-800 hover:text-electric-600 dark:text-slate-200 dark:hover:text-blue-400"
                     >
                       {crumb.name}
                     </button>
@@ -399,7 +399,7 @@ export function SharedWithMePage({
                       >
                         <Folder className="h-5 w-5 shrink-0 text-electric-600" />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-navy-900">
+                          <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                             {sf.name}
                           </p>
                           <p className="text-xs text-vault-muted">
@@ -418,14 +418,14 @@ export function SharedWithMePage({
                     description="No active files or subfolders are inside this directory."
                   />
                 ) : (
-                  <div className="divide-y divide-vault-border rounded-xl border border-vault-border bg-white">
+                  <div className="divide-y divide-vault-border rounded-xl border border-vault-border bg-white dark:bg-slate-900">
                     {folderContents.files.map((file) => (
                       <div
                         key={file.id}
                         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-navy-900">
+                          <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                             {file.original_filename}
                           </p>
                           <p className="text-xs text-vault-muted">
@@ -492,7 +492,7 @@ export function SharedWithMePage({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted">
+                <thead className="hidden border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted md:table-header-group">
                   <tr>
                     <th className="px-5 py-3 font-medium">Resource</th>
                     <th className="px-5 py-3 font-medium">Shared By</th>
@@ -503,16 +503,19 @@ export function SharedWithMePage({
                 </thead>
                 <tbody className="divide-y divide-vault-border/70">
                   {items.map((item) => (
-                    <tr key={item.share_id} className="hover:bg-porcelain-50/70">
-                      <td className="px-5 py-3.5">
+                    <tr
+                      key={item.share_id}
+                      className="flex flex-col gap-2.5 p-4 hover:bg-porcelain-50/70 md:table-row md:p-0"
+                    >
+                      <td className="md:px-5 md:py-3.5">
                         <div className="flex items-center gap-2.5">
                           {item.resource_type === "folder" ? (
-                            <Folder className="h-4 w-4 shrink-0 text-electric-600" />
+                            <Folder className="h-4 w-4 shrink-0 text-electric-600 dark:text-blue-400" />
                           ) : (
-                            <Lock className="h-4 w-4 shrink-0 text-navy-700" />
+                            <Lock className="h-4 w-4 shrink-0 text-navy-700 dark:text-slate-300" />
                           )}
-                          <div>
-                            <p className="font-semibold text-navy-900">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-navy-900 dark:text-slate-100">
                               {item.resource_name}
                             </p>
                             <p className="text-xs text-vault-muted">
@@ -523,11 +526,11 @@ export function SharedWithMePage({
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-xs">
-                        <p className="font-medium text-navy-900">{item.owner_name}</p>
+                      <td className="text-xs md:table-cell md:px-5 md:py-3.5">
+                        <p className="font-medium text-navy-900 dark:text-slate-100">{item.owner_name}</p>
                         <p className="text-vault-muted">{item.owner_email}</p>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="md:table-cell md:px-5 md:py-3.5">
                         <Badge
                           variant={item.permission_mode === "view_only" ? "warning" : "accent"}
                         >
@@ -536,14 +539,14 @@ export function SharedWithMePage({
                             : "View & Download"}
                         </Badge>
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-vault-muted">
+                      <td className="text-xs text-vault-muted md:table-cell md:px-5 md:py-3.5">
                         {item.viewer_session_expired ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-red-600">
+                          <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
                             <Clock className="h-3.5 w-3.5" />
                             Viewing session expired
                           </span>
                         ) : item.view_expires_at ? (
-                          <span className="inline-flex items-center gap-1 text-amber-700">
+                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
                             <Clock className="h-3.5 w-3.5" />
                             Session ends {new Date(item.view_expires_at).toLocaleString()}
                           </span>
@@ -551,8 +554,8 @@ export function SharedWithMePage({
                           <span>Link expires {new Date(item.expires_at).toLocaleString()}</span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="md:table-cell md:px-5 md:py-3.5 md:text-right">
+                        <div className="flex flex-wrap items-center gap-2 md:inline-flex">
                           {item.resource_type === "folder" ? (
                             <Button
                               size="sm"

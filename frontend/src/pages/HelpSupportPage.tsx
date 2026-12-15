@@ -43,8 +43,8 @@ export function HelpSupportPage() {
                 key={topic.title}
                 className="rounded-xl border border-vault-border bg-porcelain-50 p-4"
               >
-                <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-                  <Icon className="h-4 w-4 text-philpzo-burgundy" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-navy-900 dark:text-slate-100">
+                  <Icon className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
                   {topic.title}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-vault-body">{topic.body}</p>
@@ -57,15 +57,15 @@ export function HelpSupportPage() {
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
           <div className="space-y-1">
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900">
-              <ShieldCheck className="h-4 w-4 text-philpzo-burgundy" />
+            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 dark:text-slate-100">
+              <ShieldCheck className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
               CloudVault — A product by PHILPZO
             </p>
             <p className="text-xs text-vault-muted">
               THINK BEYOND. CREATE BEYOND. · Founded &amp; Owned by Sujan S
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 text-xs font-medium text-philpzo-burgundy">
+          <div className="flex flex-wrap gap-3 text-xs font-medium text-philpzo-burgundy dark:text-[#E5A4BC]">
             <Link to="/app/files" className="hover:underline">
               Go to My Files
             </Link>

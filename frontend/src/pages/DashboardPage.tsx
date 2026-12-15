@@ -125,12 +125,12 @@ export function DashboardPage() {
               <span className="text-xs font-medium text-vault-muted">Storage Used</span>
               <Badge variant="accent">{usedPercent}%</Badge>
             </div>
-            <p className="mt-3 text-xl font-bold text-navy-900">
+            <p className="mt-3 text-xl font-bold text-navy-900 dark:text-slate-100">
               {formatBytes(usedBytes)}
             </p>
             <div className="mt-2 flex items-center justify-between text-xs text-vault-muted">
               <span>{formatBytes(availableBytes)} available</span>
-              <Link to="/app/storage" className="font-semibold text-philpzo-burgundy hover:underline">
+              <Link to="/app/storage" className="font-semibold text-philpzo-burgundy hover:underline dark:text-[#E5A4BC]">
                 Details
               </Link>
             </div>
@@ -145,7 +145,7 @@ export function DashboardPage() {
                 {(summary?.total_files ?? 0) > 0 ? "Organized" : "Empty"}
               </Badge>
             </div>
-            <p className="mt-3 text-xl font-bold text-navy-900">
+            <p className="mt-3 text-xl font-bold text-navy-900 dark:text-slate-100">
               {summary?.total_files ?? 0} files · {summary?.total_folders ?? 0} folders
             </p>
             <p className="mt-2 text-xs text-vault-muted">
@@ -163,7 +163,7 @@ export function DashboardPage() {
                 {(summary?.active_shares ?? 0) > 0 ? "Active" : "None"}
               </Badge>
             </div>
-            <p className="mt-3 text-xl font-bold text-navy-900">
+            <p className="mt-3 text-xl font-bold text-navy-900 dark:text-slate-100">
               {summary?.active_shares ?? 0} shared links
             </p>
             <p className="mt-2 text-xs text-vault-muted">
@@ -180,8 +180,8 @@ export function DashboardPage() {
                 {user.email_verified ? "Verified" : "Verify Email"}
               </Badge>
             </div>
-            <p className="mt-3 flex items-center gap-2 truncate text-xl font-bold text-navy-900">
-              <ShieldCheck className="h-5 w-5 text-emerald-600" />
+            <p className="mt-3 flex items-center gap-2 truncate text-xl font-bold text-navy-900 dark:text-slate-100">
+              <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               Private Vault
             </p>
             <p className="mt-2 truncate text-xs text-vault-muted">
@@ -194,26 +194,26 @@ export function DashboardPage() {
       {/* Main Split: Storage Utilization + Quick Actions & Activity */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
-          <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex-col gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Storage Breakdown</CardTitle>
               <CardDescription>
                 Space used across your private files and documents
               </CardDescription>
             </div>
-            <Badge variant="success">{formatBytes(usedBytes)} Used</Badge>
+            <Badge variant="success" className="w-fit">{formatBytes(usedBytes)} Used</Badge>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="flex items-baseline justify-between">
               <div>
-                <span className="text-2xl font-bold text-navy-900">
+                <span className="text-2xl font-bold text-navy-900 dark:text-slate-100">
                   {formatBytes(usedBytes)}
                 </span>
                 <span className="ml-2 text-xs text-vault-muted">
                   of {formatBytes(quotaMaxBytes)} plan capacity
                 </span>
               </div>
-              <span className="text-xs font-semibold text-navy-900">{usedPercent}%</span>
+              <span className="text-xs font-semibold text-navy-900 dark:text-slate-100">{usedPercent}%</span>
             </div>
 
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-porcelain-200">
@@ -250,9 +250,9 @@ export function DashboardPage() {
                   >
                     <div className="flex items-center gap-2">
                       <span className={`h-2.5 w-2.5 rounded-sm ${meta.barClass}`} />
-                      <span className="text-xs font-medium text-navy-900">{meta.label}</span>
+                      <span className="text-xs font-medium text-navy-900 dark:text-slate-100">{meta.label}</span>
                     </div>
-                    <p className="mt-1.5 text-sm font-semibold text-navy-900">
+                    <p className="mt-1.5 text-sm font-semibold text-navy-900 dark:text-slate-100">
                       {formatBytes(cat.total_bytes)}
                     </p>
                     <p className="text-[11px] text-vault-muted">
@@ -266,7 +266,7 @@ export function DashboardPage() {
         </Card>
 
         <Card className="lg:col-span-5">
-          <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex-col gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Quick Actions &amp; Recent Events</CardTitle>
               <CardDescription>
@@ -275,7 +275,7 @@ export function DashboardPage() {
             </div>
             <Link
               to="/app/activity"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-philpzo-burgundy hover:underline"
+              className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-philpzo-burgundy hover:underline dark:text-[#E5A4BC]"
             >
               View All
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -318,7 +318,7 @@ export function DashboardPage() {
                     key={event.id}
                     className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2"
                   >
-                    <p className="line-clamp-1 text-xs font-medium text-navy-900">
+                    <p className="line-clamp-1 text-xs font-medium text-navy-900 dark:text-slate-100">
                       {event.detail}
                     </p>
                   </li>
@@ -335,7 +335,7 @@ export function DashboardPage() {
 
       {/* Recent Files Section */}
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex-col gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>Recent Files</CardTitle>
             <CardDescription>
@@ -344,7 +344,7 @@ export function DashboardPage() {
           </div>
           <Link
             to="/app/files"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-philpzo-burgundy hover:underline"
+            className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-philpzo-burgundy hover:underline dark:text-[#E5A4BC]"
           >
             Open My Files
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -356,7 +356,7 @@ export function DashboardPage() {
           ) : recentFiles.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead>
+                <thead className="hidden md:table-header-group">
                   <tr className="border-b border-vault-border text-xs text-vault-muted">
                     <th className="pb-2.5 font-medium">File Name</th>
                     <th className="pb-2.5 font-medium">Type</th>
@@ -366,20 +366,23 @@ export function DashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-vault-border/70">
                   {recentFiles.map((file) => (
-                    <tr key={file.id} className="hover:bg-porcelain-50">
-                      <td className="py-3 pr-4 font-medium text-navy-900">
+                    <tr
+                      key={file.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-porcelain-50 md:table-row"
+                    >
+                      <td className="w-full font-medium text-navy-900 dark:text-slate-100 md:w-auto md:py-3 md:pr-4">
                         <span className="inline-flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-philpzo-burgundy" />
-                          {file.original_filename}
+                          <FileText className="h-4 w-4 shrink-0 text-philpzo-burgundy dark:text-[#E5A4BC]" />
+                          <span className="truncate">{file.original_filename}</span>
                         </span>
                       </td>
-                      <td className="py-3 pr-4 text-xs capitalize text-vault-muted">
+                      <td className="text-xs capitalize text-vault-muted md:table-cell md:py-3 md:pr-4">
                         {file.category}
                       </td>
-                      <td className="py-3 pr-4 text-xs text-vault-body">
+                      <td className="text-xs text-vault-body md:table-cell md:py-3 md:pr-4">
                         {formatBytes(file.size_bytes)}
                       </td>
-                      <td className="py-3">
+                      <td className="ml-auto md:ml-0 md:table-cell md:py-3">
                         <Badge variant="success">Saved</Badge>
                       </td>
                     </tr>

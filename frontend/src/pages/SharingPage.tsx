@@ -131,14 +131,14 @@ export function SharingPage() {
       <Card>
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-navy-900">
+            <h2 className="text-sm font-semibold text-navy-900 dark:text-slate-100">
               Controlled Share Links &amp; Expiry Management
             </h2>
             <p className="mt-1 text-xs text-vault-muted">
               Every download validates token hash, expiry, file availability, and revocation in real time.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -199,8 +199,8 @@ export function SharingPage() {
               className={cn(
                 "rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors",
                 filter === tab
-                  ? "border-navy-900 bg-navy-900 text-white"
-                  : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50",
+                  ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
+                  : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800",
               )}
             >
               {tab}
@@ -252,7 +252,7 @@ export function SharingPage() {
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-navy-900">
+                      <span className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                         {share.resource_name || share.filename}
                       </span>
                       <Badge variant={badge.variant}>{badge.label}</Badge>
@@ -348,19 +348,19 @@ export function SharingPage() {
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">Token Prefix</span>
-              <span className="font-mono text-navy-900">{detailShare.token_prefix}••••</span>
+              <span className="font-mono text-navy-900 dark:text-slate-100">{detailShare.token_prefix}••••</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">File Size</span>
-              <span className="text-navy-900">{formatBytes(detailShare.size_bytes)}</span>
+              <span className="text-navy-900 dark:text-slate-100">{formatBytes(detailShare.size_bytes)}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">Access Count</span>
-              <span className="font-semibold text-navy-900">{detailShare.access_count}</span>
+              <span className="font-semibold text-navy-900 dark:text-slate-100">{detailShare.access_count}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">Last Accessed</span>
-              <span className="text-navy-900">
+              <span className="text-navy-900 dark:text-slate-100">
                 {detailShare.last_accessed_at
                   ? new Date(detailShare.last_accessed_at).toLocaleString()
                   : "Never"}
@@ -376,13 +376,13 @@ export function SharingPage() {
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">Recipient Restriction</span>
-              <span className="text-navy-900">
+              <span className="break-all text-navy-900 dark:text-slate-100">
                 {detailShare.recipient_email ?? "Any bearer of link"}
               </span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">Expires At</span>
-              <span className="text-navy-900">
+              <span className="text-navy-900 dark:text-slate-100">
                 {new Date(detailShare.expires_at).toLocaleString()}
               </span>
             </div>

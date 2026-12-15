@@ -107,19 +107,19 @@ export function ProtectedViewer({
       }}
     >
       <div
-        className={`flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-vault-border bg-white shadow-2xl ${
+        className={`flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-vault-border bg-white shadow-2xl dark:bg-slate-900 ${
           isViewOnly ? "select-none" : ""
         }`}
       >
         {/* Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-vault-border bg-porcelain-50 px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-vault-border bg-porcelain-50 px-3.5 py-2.5 sm:gap-3 sm:px-5 sm:py-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-white dark:bg-philpzo-burgundy sm:h-9 sm:w-9">
               {isViewOnly ? <Lock className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-sm font-semibold text-navy-900">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                   {preview?.filename ?? "Protected File Preview"}
                 </h2>
                 <Badge variant={isViewOnly ? "warning" : "accent"}>
@@ -144,8 +144,8 @@ export function ProtectedViewer({
               <div
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums ${
                   secondsLeft <= 120
-                    ? "border-red-200 bg-red-50 text-red-700"
-                    : "border-amber-200 bg-amber-50 text-amber-800"
+                    ? "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300"
+                    : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300"
                 }`}
               >
                 <Clock className="h-3.5 w-3.5" />
@@ -166,7 +166,7 @@ export function ProtectedViewer({
               type="button"
               onClick={onClose}
               aria-label="Close protected viewer"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-vault-border bg-white text-vault-muted hover:text-navy-900"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-vault-border bg-white text-vault-muted hover:text-navy-900 dark:bg-slate-900 dark:hover:text-slate-100"
             >
               <X className="h-4 w-4" />
             </button>
@@ -174,9 +174,9 @@ export function ProtectedViewer({
         </div>
 
         {/* Viewer Surface */}
-        <div className="relative flex-1 overflow-auto bg-porcelain-100 p-4 md:p-6">
+        <div className="relative flex-1 overflow-auto bg-porcelain-100 p-3 sm:p-4 md:p-6">
           {isLoading ? (
-            <div className="mx-auto max-w-4xl space-y-4 rounded-xl border border-vault-border bg-white p-6 shadow-sm">
+            <div className="mx-auto max-w-4xl space-y-4 rounded-xl border border-vault-border bg-white p-6 shadow-sm dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <div className="h-4 w-48 animate-pulse rounded bg-porcelain-200" />
                 <div className="h-4 w-24 animate-pulse rounded bg-porcelain-200" />
@@ -187,9 +187,9 @@ export function ProtectedViewer({
               </p>
             </div>
           ) : isExpired ? (
-            <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-amber-200 bg-white p-8 text-center shadow-sm">
+            <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-amber-200 bg-white p-6 text-center shadow-sm dark:border-amber-500/30 dark:bg-slate-900 sm:p-8">
               <Clock className="h-10 w-10 text-amber-600" />
-              <h3 className="mt-3 text-base font-semibold text-navy-900">
+              <h3 className="mt-3 text-base font-semibold text-navy-900 dark:text-slate-100">
                 This viewing session has expired.
               </h3>
               <p className="mt-1.5 text-sm text-vault-muted">
@@ -200,15 +200,15 @@ export function ProtectedViewer({
               </Button>
             </div>
           ) : errorMessage ? (
-            <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-red-200 bg-white p-8 text-center shadow-sm">
+            <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-red-200 bg-white p-6 text-center shadow-sm dark:border-red-500/30 dark:bg-slate-900 sm:p-8">
               <AlertCircle className="h-10 w-10 text-red-600" />
-              <h3 className="mt-3 text-base font-semibold text-navy-900">
+              <h3 className="mt-3 text-base font-semibold text-navy-900 dark:text-slate-100">
                 Preview Unavailable
               </h3>
               <p className="mt-1.5 text-sm text-vault-muted">{errorMessage}</p>
             </div>
           ) : preview ? (
-            <div className="relative mx-auto min-h-[340px] max-w-4xl overflow-hidden rounded-xl border border-vault-border bg-white shadow-sm">
+            <div className="relative mx-auto min-h-[260px] max-w-4xl overflow-hidden rounded-xl border border-vault-border bg-white shadow-sm dark:bg-slate-900 sm:min-h-[340px]">
               {/* Recipient Watermark Overlay for non-image formats */}
               {preview.kind !== "image" && preview.watermark_text ? (
                 <div
@@ -219,7 +219,7 @@ export function ProtectedViewer({
                     {Array.from({ length: 6 }).map((_, idx) => (
                       <span
                         key={idx}
-                        className="whitespace-nowrap font-mono text-xs font-semibold text-navy-900"
+                        className="whitespace-nowrap font-mono text-xs font-semibold text-navy-900 dark:text-slate-200"
                       >
                         {preview.watermark_text}
                       </span>
@@ -257,21 +257,21 @@ export function ProtectedViewer({
                   />
                 </div>
               ) : preview.kind === "text" ? (
-                <pre className="max-h-[68vh] overflow-auto whitespace-pre-wrap break-words p-6 font-mono text-xs leading-relaxed text-navy-900">
+                <pre className="max-h-[65dvh] overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-xs leading-relaxed text-navy-900 dark:text-slate-100 sm:p-6">
                   {preview.text_content ?? ""}
                 </pre>
               ) : (preview.kind === "document" || preview.kind === "presentation") &&
                 preview.sections ? (
-                <div className="space-y-4 p-6">
+                <div className="space-y-4 p-4 sm:p-6">
                   {preview.sections.map((section, idx) => (
                     <div
                       key={`${section.title}-${idx}`}
                       className="rounded-lg border border-vault-border bg-porcelain-50/70 p-4"
                     >
-                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-electric-700">
+                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-electric-700 dark:text-blue-400">
                         {section.title}
                       </h4>
-                      <div className="space-y-1.5 text-sm leading-relaxed text-navy-900">
+                      <div className="space-y-1.5 text-sm leading-relaxed text-navy-900 dark:text-slate-100">
                         {(section.items ?? []).map((line, lineIdx) => (
                           <p key={lineIdx}>{line}</p>
                         ))}
@@ -280,17 +280,24 @@ export function ProtectedViewer({
                   ))}
                 </div>
               ) : preview.kind === "spreadsheet" && preview.sections ? (
-                <div className="space-y-5 p-6">
+                <div className="space-y-5 p-4 sm:p-6">
                   {preview.sections.map((sheet, idx) => (
                     <div key={`${sheet.title}-${idx}`} className="space-y-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-electric-700">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-electric-700 dark:text-blue-400">
                         {sheet.title}
                       </h4>
                       <div className="overflow-x-auto rounded-lg border border-vault-border">
                         <table className="w-full text-left text-xs">
                           <tbody className="divide-y divide-vault-border">
                             {(sheet.rows ?? []).map((row, rowIdx) => (
-                              <tr key={rowIdx} className={rowIdx === 0 ? "bg-porcelain-50 font-semibold" : "bg-white"}>
+                              <tr
+                                key={rowIdx}
+                                className={
+                                  rowIdx === 0
+                                    ? "bg-porcelain-50 font-semibold text-navy-900 dark:text-slate-100"
+                                    : "bg-white text-vault-body dark:bg-slate-900"
+                                }
+                              >
                                 {row.map((cell, cellIdx) => (
                                   <td key={cellIdx} className="border-r border-vault-border/60 px-3 py-1.5 last:border-r-0">
                                     {cell}
@@ -307,7 +314,7 @@ export function ProtectedViewer({
               ) : (
                 <div className="flex min-h-[280px] flex-col items-center justify-center p-8 text-center">
                   <FileText className="h-10 w-10 text-vault-muted" />
-                  <h3 className="mt-3 text-sm font-semibold text-navy-900">
+                  <h3 className="mt-3 text-sm font-semibold text-navy-900 dark:text-slate-100">
                     Protected Preview Not Supported for This Format
                   </h3>
                   <p className="mt-1 max-w-md text-xs text-vault-muted">

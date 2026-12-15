@@ -199,7 +199,7 @@ export function CreateShareDialog({
                 readOnly
                 value={fullShareUrl}
                 aria-label="Generated share link"
-                className="h-9 flex-1 rounded-lg border border-vault-border bg-porcelain-50 px-3 font-mono text-xs text-navy-900"
+                className="h-9 flex-1 rounded-lg border border-vault-border bg-porcelain-50 px-3 font-mono text-xs text-navy-900 dark:text-slate-100"
               />
               <Button size="sm" variant="outline" onClick={() => void handleCopy()}>
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
@@ -211,13 +211,13 @@ export function CreateShareDialog({
           <div className="space-y-1 rounded-lg border border-vault-border bg-porcelain-50 p-3 text-xs text-vault-muted">
             <p>
               Authorized Recipient:{" "}
-              <span className="font-medium text-navy-900">
+              <span className="font-medium text-navy-900 dark:text-slate-100">
                 {createdShare.share.recipient_email}
               </span>
             </p>
             <p>
               Expiry Policy:{" "}
-              <span className="font-medium text-navy-900">
+              <span className="font-medium text-navy-900 dark:text-slate-100">
                 {createdShare.share.permission_mode === "view_only"
                   ? "15 minutes per recipient starting on their first open"
                   : useOptionalExpiry
@@ -242,12 +242,12 @@ export function CreateShareDialog({
           {initialFolder ? (
             <div className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
               <span className="text-vault-muted">Sharing Folder: </span>
-              <span className="font-semibold text-navy-900">{initialFolder.name}</span>
+              <span className="font-semibold text-navy-900 dark:text-slate-100">{initialFolder.name}</span>
             </div>
           ) : initialFile ? (
             <div className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
               <span className="text-vault-muted">Sharing File: </span>
-              <span className="font-semibold text-navy-900">
+              <span className="font-semibold text-navy-900 dark:text-slate-100">
                 {initialFile.original_filename}
               </span>
             </div>
@@ -259,8 +259,8 @@ export function CreateShareDialog({
                   onClick={() => setResourceType("file")}
                   className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                     resourceType === "file"
-                      ? "border-navy-900 bg-navy-900 text-white"
-                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50"
+                      ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
+                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
                   }`}
                 >
                   Share File
@@ -270,8 +270,8 @@ export function CreateShareDialog({
                   onClick={() => setResourceType("folder")}
                   className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                     resourceType === "folder"
-                      ? "border-navy-900 bg-navy-900 text-white"
-                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50"
+                      ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
+                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
                   }`}
                 >
                   Share Folder
@@ -282,7 +282,7 @@ export function CreateShareDialog({
                 <div>
                   <label
                     htmlFor="share-folder-select"
-                    className="mb-1.5 block text-xs font-medium text-navy-900"
+                    className="mb-1.5 block text-xs font-medium text-navy-900 dark:text-slate-200"
                   >
                     Select Folder
                   </label>
@@ -291,7 +291,7 @@ export function CreateShareDialog({
                     value={selectedFolderId}
                     onChange={(e) => setSelectedFolderId(e.target.value)}
                     disabled={submitting || folders.length === 0}
-                    className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900"
+                    className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900 dark:bg-slate-900 dark:text-slate-100"
                   >
                     {folders.length === 0 ? (
                       <option value="">No folders available</option>
@@ -308,7 +308,7 @@ export function CreateShareDialog({
                 <div>
                   <label
                     htmlFor="share-file-select"
-                    className="mb-1.5 block text-xs font-medium text-navy-900"
+                    className="mb-1.5 block text-xs font-medium text-navy-900 dark:text-slate-200"
                   >
                     Select File
                   </label>
@@ -317,7 +317,7 @@ export function CreateShareDialog({
                     value={selectedFileId}
                     onChange={(e) => setSelectedFileId(e.target.value)}
                     disabled={submitting || files.length === 0}
-                    className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900"
+                    className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900 dark:bg-slate-900 dark:text-slate-100"
                   >
                     {files.length === 0 ? (
                       <option value="">No uploaded files available</option>
@@ -346,19 +346,19 @@ export function CreateShareDialog({
           />
 
           <div className="space-y-2">
-            <span className="block text-xs font-medium text-navy-900">Permission Mode</span>
+            <span className="block text-xs font-medium text-navy-900 dark:text-slate-200">Permission Mode</span>
             <div className="grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setPermissionMode("view_and_download")}
                 className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
                   permissionMode === "view_and_download"
-                    ? "border-electric-600 bg-electric-50/70 ring-1 ring-electric-600"
-                    : "border-vault-border bg-white hover:bg-porcelain-50"
+                    ? "border-electric-600 bg-electric-50/70 ring-1 ring-electric-600 dark:bg-electric-500/15"
+                    : "border-vault-border bg-white hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900">
-                  <Download className="h-3.5 w-3.5 text-electric-600" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 dark:text-slate-100">
+                  <Download className="h-3.5 w-3.5 text-electric-600 dark:text-blue-400" />
                   View &amp; Download
                 </span>
                 <span className="text-[11px] text-vault-muted">
@@ -371,12 +371,12 @@ export function CreateShareDialog({
                 onClick={() => setPermissionMode("view_only")}
                 className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
                   permissionMode === "view_only"
-                    ? "border-philpzo-burgundy bg-philpzo-ivory-light ring-1 ring-philpzo-burgundy"
-                    : "border-vault-border bg-white hover:bg-porcelain-50"
+                    ? "border-philpzo-burgundy bg-philpzo-ivory-light ring-1 ring-philpzo-burgundy dark:border-philpzo-gold dark:ring-philpzo-gold"
+                    : "border-vault-border bg-white hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900">
-                  <Lock className="h-3.5 w-3.5 text-philpzo-burgundy" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 dark:text-slate-100">
+                  <Lock className="h-3.5 w-3.5 text-philpzo-burgundy dark:text-philpzo-gold" />
                   View Only (15-Min Session)
                 </span>
                 <span className="text-[11px] text-vault-muted">
@@ -386,7 +386,7 @@ export function CreateShareDialog({
             </div>
 
             {permissionMode === "view_only" ? (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
                 <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
                   View Only stays valid for 15 minutes per recipient starting when they first open the file. Downloads, printing, and reuse after expiry are blocked automatically.
@@ -394,7 +394,7 @@ export function CreateShareDialog({
               </div>
             ) : (
               <div className="space-y-2 rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
-                <label className="flex cursor-pointer items-center gap-2 text-navy-900">
+                <label className="flex cursor-pointer items-center gap-2 text-navy-900 dark:text-slate-100">
                   <input
                     type="checkbox"
                     checked={useOptionalExpiry}

@@ -280,10 +280,10 @@ export function FileUploadPanel({
               : "border-slate-300 bg-porcelain-50/70 hover:border-slate-400",
           )}
         >
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-vault-border bg-white text-navy-900 shadow-subtle">
-            <FileUp className="h-5 w-5 text-electric-600" />
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-vault-border bg-white text-navy-900 shadow-subtle dark:bg-slate-900 dark:text-slate-100">
+            <FileUp className="h-5 w-5 text-electric-600 dark:text-blue-400" />
           </div>
-          <p className="text-sm font-semibold text-navy-900">
+          <p className="text-sm font-semibold text-navy-900 dark:text-slate-100">
             Drag and drop files here, or browse from your device
           </p>
           <p className="mt-1 text-xs text-vault-muted">
@@ -313,13 +313,13 @@ export function FileUploadPanel({
         {queue.length > 0 ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-navy-900">
+              <p className="text-xs font-semibold text-navy-900 dark:text-slate-100">
                 Upload Activity ({queue.length})
               </p>
               <button
                 type="button"
                 onClick={clearFinished}
-                className="text-xs font-medium text-vault-muted hover:text-navy-900"
+                className="text-xs font-medium text-vault-muted hover:text-navy-900 dark:hover:text-slate-100"
               >
                 Clear finished
               </button>
@@ -335,11 +335,11 @@ export function FileUploadPanel({
                 return (
                   <div
                     key={item.localId}
-                    className="rounded-lg border border-vault-border bg-white p-3"
+                    className="rounded-lg border border-vault-border bg-white p-3 dark:bg-slate-900"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-navy-900">
+                        <p className="truncate text-xs font-semibold text-navy-900 dark:text-slate-100">
                           {item.filename}
                         </p>
                         <p className="text-[11px] text-vault-muted">

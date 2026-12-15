@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Lock, Mail } from "lucide-react";
 import { GoogleContinueButton } from "@/components/auth/GoogleContinueButton";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
+import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -86,7 +87,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-porcelain-50 px-4 py-12 sm:px-6">
+    <div className="relative flex min-h-screen flex-col justify-center bg-porcelain-50 px-4 py-14 sm:px-6">
+      <div className="absolute right-4 top-4">
+        <ScreenTypeSelector variant="compact" />
+      </div>
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <Link to="/" className="focus:outline-none">
@@ -119,7 +123,7 @@ export function LoginPage() {
               {serverError ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+                  className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{serverError}</span>
@@ -155,7 +159,7 @@ export function LoginPage() {
               <div className="flex justify-end">
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-electric-600 hover:underline"
+                  className="text-xs font-medium text-electric-600 hover:underline dark:text-blue-400"
                 >
                   Forgot password?
                 </Link>
@@ -178,7 +182,7 @@ export function LoginPage() {
               <Link
                 to="/register"
                 state={location.state}
-                className="font-semibold text-electric-600 hover:text-electric-700"
+                className="font-semibold text-electric-600 hover:text-electric-700 dark:text-blue-400"
               >
                 Create an account
               </Link>
@@ -186,7 +190,7 @@ export function LoginPage() {
           </CardContent>
         </Card>
         <p className="text-center text-[11px] text-vault-muted">
-          CloudVault — A product by <span className="font-semibold text-philpzo-burgundy">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
+          CloudVault — A product by <span className="font-semibold text-philpzo-burgundy dark:text-[#E5A4BC]">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
         </p>
       </div>
     </div>

@@ -224,7 +224,7 @@ export function FilesPage() {
                     setSortBy(e.target.value as "date" | "name" | "size");
                     setPage(1);
                   }}
-                  className="h-8 rounded-lg border border-vault-border bg-white px-2.5 text-xs font-medium text-navy-900"
+                  className="h-8 rounded-lg border border-vault-border bg-white px-2.5 text-xs font-medium text-navy-900 dark:bg-slate-900 dark:text-slate-100"
                 >
                   <option value="date">Sort: Date</option>
                   <option value="name">Sort: Name</option>
@@ -257,8 +257,8 @@ export function FilesPage() {
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                     viewMode === "grid"
-                      ? "bg-white text-navy-900 shadow-subtle"
-                      : "text-vault-muted hover:text-navy-900",
+                      ? "bg-white text-navy-900 shadow-subtle dark:bg-slate-800 dark:text-slate-100"
+                      : "text-vault-muted hover:text-navy-900 dark:hover:text-slate-100",
                   )}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
@@ -272,8 +272,8 @@ export function FilesPage() {
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                     viewMode === "list"
-                      ? "bg-white text-navy-900 shadow-subtle"
-                      : "text-vault-muted hover:text-navy-900",
+                      ? "bg-white text-navy-900 shadow-subtle dark:bg-slate-800 dark:text-slate-100"
+                      : "text-vault-muted hover:text-navy-900 dark:hover:text-slate-100",
                   )}
                 >
                   <List className="h-3.5 w-3.5" />
@@ -309,8 +309,8 @@ export function FilesPage() {
                     className={cn(
                       "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
                       isActive
-                        ? "border-navy-900 bg-navy-900 text-white"
-                        : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50",
+                        ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
+                        : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800",
                     )}
                   >
                     {category.label}
@@ -395,7 +395,7 @@ export function FilesPage() {
                     <button
                       type="button"
                       onClick={() => setDetailTarget(file)}
-                      className="mt-3 block w-full truncate text-left text-sm font-semibold text-navy-900 hover:text-electric-600"
+                      className="mt-3 block w-full truncate text-left text-sm font-semibold text-navy-900 hover:text-electric-600 dark:text-slate-100 dark:hover:text-blue-400"
                       title={file.original_filename}
                     >
                       {file.original_filename}
@@ -447,7 +447,7 @@ export function FilesPage() {
             <Card>
               <CardContent className="overflow-x-auto p-0">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted">
+                  <thead className="hidden border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted md:table-header-group">
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
@@ -459,21 +459,24 @@ export function FilesPage() {
                   </thead>
                   <tbody className="divide-y divide-vault-border/70">
                     {files.map((file) => (
-                      <tr key={file.id} className="hover:bg-porcelain-50">
-                        <td className="px-5 py-3.5 font-medium text-navy-900">
+                      <tr
+                        key={file.id}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 hover:bg-porcelain-50 md:table-row md:p-0"
+                      >
+                        <td className="min-w-0 flex-1 font-medium text-navy-900 dark:text-slate-100 md:px-5 md:py-3.5">
                           <button
                             type="button"
                             onClick={() => setDetailTarget(file)}
-                            className="inline-flex items-center gap-2.5 text-left hover:text-electric-600"
+                            className="inline-flex max-w-full items-center gap-2.5 text-left hover:text-electric-600 dark:hover:text-blue-400"
                           >
                             <FileTypeIcon extension={file.extension} category={file.category} />
-                            <span>{file.original_filename}</span>
+                            <span className="truncate">{file.original_filename}</span>
                           </button>
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-vault-body">
+                        <td className="order-3 text-xs text-vault-body md:order-none md:table-cell md:px-5 md:py-3.5">
                           <Badge variant="neutral">{file.extension.toUpperCase()}</Badge>
                         </td>
-                        <td className="px-5 py-3.5 text-xs">
+                        <td className="order-4 w-full text-xs md:order-none md:w-auto md:table-cell md:px-5 md:py-3.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <ProcessingStatusBadge
                               status={file.processing_status}
@@ -485,18 +488,18 @@ export function FilesPage() {
                             />
                           </div>
                           {file.processing_error ? (
-                            <p className="mt-1 max-w-xs truncate text-[11px] text-amber-800">
+                            <p className="mt-1 max-w-xs truncate text-[11px] text-amber-800 dark:text-amber-300">
                               {file.processing_error}
                             </p>
                           ) : null}
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-vault-body">
+                        <td className="order-5 text-xs text-vault-body md:order-none md:table-cell md:px-5 md:py-3.5">
                           {formatBytes(file.size_bytes)}
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-vault-muted">
+                        <td className="order-6 text-xs text-vault-muted md:order-none md:table-cell md:px-5 md:py-3.5">
                           {new Date(file.created_at).toLocaleDateString()}
                         </td>
-                        <td className="px-5 py-3.5 text-right">
+                        <td className="order-2 ml-auto text-right md:order-none md:ml-0 md:table-cell md:px-5 md:py-3.5">
                           <FileActionsMenu
                             file={file}
                             onViewDetails={setDetailTarget}
@@ -517,7 +520,7 @@ export function FilesPage() {
 
           {/* Pagination */}
           {totalPages > 1 ? (
-            <div className="flex items-center justify-between rounded-xl border border-vault-border bg-white px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vault-border bg-white px-4 py-3 text-xs dark:bg-slate-900">
               <span className="text-vault-muted">
                 Page {page} of {totalPages}
               </span>

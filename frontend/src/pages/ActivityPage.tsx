@@ -172,8 +172,8 @@ export function ActivityPage() {
                     className={cn(
                       "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
                       active
-                        ? "border-navy-900 bg-navy-900 text-white"
-                        : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50",
+                        ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
+                        : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800",
                     )}
                   >
                     {filter.label}
@@ -182,7 +182,7 @@ export function ActivityPage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
               <select
                 aria-label="Filter by outcome"
                 value={selectedOutcome}
@@ -190,7 +190,7 @@ export function ActivityPage() {
                   setSelectedOutcome(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-md border border-vault-border bg-white px-2.5 py-1.5 text-xs font-medium text-navy-900"
+                className="h-9 rounded-md border border-vault-border bg-white px-2.5 py-1.5 text-xs font-medium text-navy-900 dark:bg-slate-900 dark:text-slate-100"
               >
                 {OUTCOME_FILTERS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -199,14 +199,14 @@ export function ActivityPage() {
                 ))}
               </select>
 
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-vault-muted" />
+              <div className="relative w-full sm:w-56">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-vault-muted" />
                 <input
                   type="search"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search audit events..."
-                  className="w-48 rounded-md border border-vault-border bg-white py-1 pl-8 pr-3 text-xs text-navy-900 placeholder:text-vault-muted focus:border-electric-500 focus:outline-none sm:w-56"
+                  className="h-9 w-full rounded-md border border-vault-border bg-white py-1 pl-8 pr-3 text-xs text-navy-900 placeholder:text-vault-muted focus:border-electric-500 focus:outline-none dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -233,7 +233,7 @@ export function ActivityPage() {
         />
       ) : (
         <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Audit Timeline</CardTitle>
               <CardDescription>
@@ -293,7 +293,7 @@ export function ActivityPage() {
                       >
                         {item.outcome ?? "success"}
                       </Badge>
-                      <span className="font-mono text-xs font-semibold text-navy-900">
+                      <span className="font-mono text-xs font-semibold text-navy-900 dark:text-slate-100">
                         {item.action}
                       </span>
                     </div>

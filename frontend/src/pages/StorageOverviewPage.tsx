@@ -49,7 +49,7 @@ export function StorageOverviewPage() {
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <HardDrive className="h-5 w-5 text-philpzo-burgundy" />
+              <HardDrive className="h-5 w-5 text-philpzo-burgundy dark:text-philpzo-gold" />
               Storage Overview
             </CardTitle>
             <CardDescription>
@@ -65,7 +65,7 @@ export function StorageOverviewPage() {
             <>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <span className="text-3xl font-bold text-navy-900">{formatBytes(used)}</span>
+                  <span className="text-3xl font-bold text-navy-900 dark:text-slate-100">{formatBytes(used)}</span>
                   <span className="ml-2 text-sm text-vault-muted">of {formatBytes(max)}</span>
                 </div>
                 <span className="text-xs text-vault-muted">{formatBytes(avail)} free</span>
@@ -91,9 +91,9 @@ export function StorageOverviewPage() {
                     >
                       <div className="flex items-center gap-2">
                         <span className={`h-3 w-3 rounded-sm ${meta.color}`} />
-                        <span className="text-xs font-semibold text-navy-900">{meta.label}</span>
+                        <span className="text-xs font-semibold text-navy-900 dark:text-slate-100">{meta.label}</span>
                       </div>
-                      <p className="mt-2 text-lg font-bold text-navy-900">
+                      <p className="mt-2 text-lg font-bold text-navy-900 dark:text-slate-100">
                         {formatBytes(cat.total_bytes)}
                       </p>
                       <p className="text-xs text-vault-muted">

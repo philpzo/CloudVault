@@ -124,13 +124,13 @@ export function AppShellLayout() {
           isLoggingOut={isLoggingOut}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
           <Outlet context={{ user } satisfies AppShellContext} />
         </main>
 
-        <footer className="border-t border-vault-border bg-white/80 px-4 py-3 text-center text-[11px] text-vault-muted sm:px-6 lg:px-8">
+        <footer className="border-t border-vault-border bg-white/80 px-4 py-3 text-center text-[11px] text-vault-muted dark:bg-slate-900/90 sm:px-6 lg:px-8">
           CloudVault — A product by{" "}
-          <span className="font-semibold text-philpzo-burgundy">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
+          <span className="font-semibold text-philpzo-burgundy dark:text-[#E5A4BC]">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
         </footer>
       </div>
 

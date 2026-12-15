@@ -33,7 +33,7 @@ export function FileTypeIcon({
     return <FileArchive className={`${className} text-indigo-600`} />;
   }
   if (category === "code" || ext === ".json") {
-    return <FileCode2 className={`${className} text-navy-800`} />;
+    return <FileCode2 className={`${className} text-navy-800 dark:text-slate-200`} />;
   }
   return <FileText className={`${className} text-electric-600`} />;
 }

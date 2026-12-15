@@ -236,7 +236,7 @@ export function WorkspaceCollectionPage({ mode }: WorkspaceCollectionPageProps) 
                     <FileTypeIcon extension={file.extension} category={file.category} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="truncate text-sm font-semibold text-navy-900">
+                        <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                           {file.original_filename}
                         </p>
                         {file.is_starred && mode !== "trash" ? (

@@ -125,10 +125,10 @@ export function SecurityPage() {
         <CardContent className="grid gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
             <div className="flex items-center justify-between">
-              <Lock className="h-4 w-4 text-philpzo-burgundy" />
+              <Lock className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
               <Badge variant="success">Private</Badge>
             </div>
-            <h3 className="mt-3 text-sm font-semibold text-navy-900">
+            <h3 className="mt-3 text-sm font-semibold text-navy-900 dark:text-slate-100">
               Private File Isolation
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-vault-muted">
@@ -138,10 +138,10 @@ export function SecurityPage() {
 
           <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
             <div className="flex items-center justify-between">
-              <Users className="h-4 w-4 text-philpzo-burgundy" />
+              <Users className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
               <Badge variant="accent">Controlled</Badge>
             </div>
-            <h3 className="mt-3 text-sm font-semibold text-navy-900">
+            <h3 className="mt-3 text-sm font-semibold text-navy-900 dark:text-slate-100">
               Recipient &amp; Timer Enforcement
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-vault-muted">
@@ -151,10 +151,10 @@ export function SecurityPage() {
 
           <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
             <div className="flex items-center justify-between">
-              <KeyRound className="h-4 w-4 text-philpzo-burgundy" />
+              <KeyRound className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
               <Badge variant="success">Protected</Badge>
             </div>
-            <h3 className="mt-3 text-sm font-semibold text-navy-900">
+            <h3 className="mt-3 text-sm font-semibold text-navy-900 dark:text-slate-100">
               Account &amp; Link Revocation
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-vault-muted">
@@ -167,7 +167,7 @@ export function SecurityPage() {
       {/* Account Identity & Activity Summary */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex-col gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Identity &amp; Verification</CardTitle>
               <CardDescription>
@@ -185,7 +185,7 @@ export function SecurityPage() {
                   <UserCheck className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-navy-900">
+                  <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                     {user.full_name}
                   </p>
                   <p className="truncate text-xs text-vault-muted">{user.email}</p>
@@ -221,7 +221,7 @@ export function SecurityPage() {
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                   Sign-In Methods Enabled
                 </span>
-                <span className="font-medium capitalize text-navy-900">
+                <span className="font-medium capitalize text-navy-900 dark:text-slate-100">
                   {(user.auth_providers && user.auth_providers.length > 0
                     ? user.auth_providers
                     : ["password"]
@@ -256,7 +256,7 @@ export function SecurityPage() {
                 <div>
                   <label
                     htmlFor="current-password"
-                    className="mb-1 block text-xs font-medium text-navy-800"
+                    className="mb-1 block text-xs font-medium text-navy-800 dark:text-slate-200"
                   >
                     Current Password
                   </label>
@@ -274,7 +274,7 @@ export function SecurityPage() {
                 <div>
                   <label
                     htmlFor="new-password"
-                    className="mb-1 block text-xs font-medium text-navy-800"
+                    className="mb-1 block text-xs font-medium text-navy-800 dark:text-slate-200"
                   >
                     New Password
                   </label>
@@ -290,7 +290,7 @@ export function SecurityPage() {
                 <div>
                   <label
                     htmlFor="confirm-new-password"
-                    className="mb-1 block text-xs font-medium text-navy-800"
+                    className="mb-1 block text-xs font-medium text-navy-800 dark:text-slate-200"
                   >
                     Confirm New Password
                   </label>

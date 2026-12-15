@@ -220,7 +220,7 @@ export function FileModals({
             ) : null}
 
             <div className="flex items-center justify-between rounded-lg border border-vault-border bg-porcelain-50 p-3">
-              <span className="font-semibold text-navy-900">Storage Verification</span>
+              <span className="font-semibold text-navy-900 dark:text-slate-100">Storage Verification</span>
               <Badge variant={detailData.storage_exists ? "success" : "danger"}>
                 {detailData.storage_exists ? "Verified in MinIO" : "Missing Object"}
               </Badge>
@@ -228,14 +228,14 @@ export function FileModals({
 
             <div className="space-y-2 rounded-lg border border-vault-border bg-porcelain-50 p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-navy-900">Async Processing</span>
+                <span className="font-semibold text-navy-900 dark:text-slate-100">Async Processing</span>
                 <ProcessingStatusBadge
                   status={detailData.processing_status}
                   attempts={detailData.processing_attempts}
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-navy-900">Malware Scan</span>
+                <span className="font-semibold text-navy-900 dark:text-slate-100">Malware Scan</span>
                 <ScanStatusBadge
                   scanStatus={detailData.scan_status}
                   fileStatus={detailData.status}
@@ -272,24 +272,24 @@ export function FileModals({
             <div className="space-y-2 rounded-lg border border-vault-border p-3">
               <div className="flex justify-between gap-2">
                 <span className="text-vault-muted">Location</span>
-                <span className="font-mono text-navy-900">
+                <span className="font-mono text-navy-900 dark:text-slate-100">
                   /{detailData.breadcrumbs.map((b) => b.name).join("/")}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-vault-muted">MIME Type</span>
-                <span className="font-mono text-navy-900">{detailData.mime_type}</span>
+                <span className="font-mono text-navy-900 dark:text-slate-100">{detailData.mime_type}</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-vault-muted">Size</span>
-                <span className="font-medium text-navy-900">
+                <span className="font-medium text-navy-900 dark:text-slate-100">
                   {formatBytes(detailData.size_bytes)}
                 </span>
               </div>
               {detailData.image_width && detailData.image_height ? (
                 <div className="flex justify-between gap-2">
                   <span className="text-vault-muted">Dimensions</span>
-                  <span className="font-mono text-navy-900">
+                  <span className="font-mono text-navy-900 dark:text-slate-100">
                     {detailData.image_width} x {detailData.image_height} px
                   </span>
                 </div>
@@ -297,21 +297,21 @@ export function FileModals({
               {detailData.sha256_checksum ? (
                 <div className="flex justify-between gap-2">
                   <span className="text-vault-muted">SHA-256</span>
-                  <span className="truncate font-mono text-navy-900">
+                  <span className="truncate font-mono text-navy-900 dark:text-slate-100">
                     {detailData.sha256_checksum}
                   </span>
                 </div>
               ) : null}
               <div className="flex justify-between gap-2">
                 <span className="text-vault-muted">Uploaded</span>
-                <span className="text-navy-900">
+                <span className="text-navy-900 dark:text-slate-100">
                   {new Date(detailData.created_at).toLocaleString()}
                 </span>
               </div>
               {detailData.etag ? (
                 <div className="flex justify-between gap-2">
                   <span className="text-vault-muted">ETag</span>
-                  <span className="truncate font-mono text-navy-900">{detailData.etag}</span>
+                  <span className="truncate font-mono text-navy-900 dark:text-slate-100">{detailData.etag}</span>
                 </div>
               ) : null}
             </div>
@@ -380,7 +380,7 @@ export function FileModals({
           <div>
             <label
               htmlFor="move-file-destination"
-              className="mb-1.5 block text-xs font-medium text-navy-900"
+              className="mb-1.5 block text-xs font-medium text-navy-900 dark:text-slate-200"
             >
               Destination Folder
             </label>
@@ -389,7 +389,7 @@ export function FileModals({
               value={selectedFolderId}
               onChange={(e) => setSelectedFolderId(e.target.value)}
               disabled={submitting}
-              className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/15"
+              className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/15 dark:bg-slate-900 dark:text-slate-100"
             >
               <option value="">Vault Root (/)</option>
               {folders.map((folder) => (
@@ -433,7 +433,7 @@ export function FileModals({
           ) : null}
           <p className="text-sm text-vault-body">
             Are you sure you want to delete{" "}
-            <span className="font-semibold text-navy-900">
+            <span className="font-semibold text-navy-900 dark:text-slate-100">
               {deleteTarget?.original_filename}
             </span>
             ?
