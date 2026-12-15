@@ -279,7 +279,11 @@ export function SharingPage() {
                       <span>{share.access_count} accesses</span>
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        Expires {new Date(share.expires_at).toLocaleString()}
+                        {share.permission_mode === "view_only"
+                          ? "15-min timer per recipient (starts on open)"
+                          : new Date(share.expires_at).getTime() - Date.now() > 365 * 86400_000
+                            ? "Active until revoked"
+                            : `Expires ${new Date(share.expires_at).toLocaleString()}`}
                       </span>
                     </div>
                   </div>

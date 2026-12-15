@@ -1,11 +1,14 @@
-"""Server-side protected preview rendering, OOXML extraction, and watermarking."""
+"""Server-side protected preview rendering, caching, OOXML extraction, and watermarking."""
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import io
 import json
+from threading import Lock
+import time
 import zipfile
 from xml.etree import ElementTree as ET
 
@@ -16,8 +19,9 @@ from app.adapters.storage import StorageAdapter
 from app.models.file_record import FileRecord
 
 MAX_TEXT_PREVIEW_BYTES = 1 * 1024 * 1024
-MAX_IMAGE_WATERMARK_BYTES = 12 * 1024 * 1024
+MAX_IMAGE_WATERMARK_BYTES = 15 * 1024 * 1024
 MAX_OFFICE_PREVIEW_BYTES = 15 * 1024 * 1024
+PREVIEW_MAX_DIMENSION = 1280
 
 _IMAGE_MIME_TYPES = {"image/png", "image/jpeg", "image/webp"}
 _VIDEO_MIME_TYPES = {"video/mp4", "video/webm"}
@@ -25,6 +29,13 @@ _TEXT_MIME_TYPES = {"text/plain", "text/csv", "application/json", "text/markdown
 _DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 _PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+_CACHE_LOCK = Lock()
+_BASE_PREVIEW_CACHE: OrderedDict[str, bytes] = OrderedDict()
+_WATERMARKED_PREVIEW_CACHE: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
+_MAX_BASE_CACHE_ITEMS = 24
+_MAX_WATERMARK_CACHE_ITEMS = 32
+_WATERMARK_CACHE_TTL_SECONDS = 55.0
 
 
 @dataclass(slots=True)
@@ -68,56 +79,144 @@ def _read_bounded_object_bytes(
     return buf.getvalue()
 
 
-def render_watermarked_image_png(
+def _base_cache_key(record: FileRecord) -> str:
+    stamp = record.etag or (record.updated_at.isoformat() if record.updated_at else "0")
+    return f"{record.id}:{stamp}"
+
+
+def _get_or_build_base_jpeg(
     *,
     storage: StorageAdapter,
     record: FileRecord,
-    watermark_text: str,
 ) -> bytes:
-    """Burn a diagonal translucent recipient watermark into image bytes and output PNG."""
-    raw_bytes = _read_bounded_object_bytes(
-        storage, record.object_key, MAX_IMAGE_WATERMARK_BYTES
-    )
+    """Load precomputed preview or normalized <=1280px JPEG with bounded in-memory LRU cache."""
+    cache_key = _base_cache_key(record)
+    with _CACHE_LOCK:
+        cached = _BASE_PREVIEW_CACHE.get(cache_key)
+        if cached is not None:
+            _BASE_PREVIEW_CACHE.move_to_end(cache_key)
+            return cached
+
+    raw_bytes: bytes | None = None
+    if record.preview_object_key:
+        try:
+            raw_bytes = _read_bounded_object_bytes(
+                storage, record.preview_object_key, MAX_IMAGE_WATERMARK_BYTES
+            )
+        except Exception:
+            raw_bytes = None
+
+    if raw_bytes is None:
+        raw_bytes = _read_bounded_object_bytes(
+            storage, record.object_key, MAX_IMAGE_WATERMARK_BYTES
+        )
+
     try:
         with Image.open(io.BytesIO(raw_bytes)) as src_img:
-            img = ImageOps.exif_transpose(src_img).convert("RGBA")
+            if src_img.format == "JPEG" and max(src_img.size) <= PREVIEW_MAX_DIMENSION and record.preview_object_key:
+                # Already normalized fast web preview JPEG generated asynchronously by Celery
+                jpeg_bytes = raw_bytes
+            else:
+                if src_img.format == "JPEG":
+                    src_img.draft("RGB", (PREVIEW_MAX_DIMENSION, PREVIEW_MAX_DIMENSION))
+                img = ImageOps.exif_transpose(src_img).convert("RGB")
+                if max(img.size) > PREVIEW_MAX_DIMENSION:
+                    img.thumbnail(
+                        (PREVIEW_MAX_DIMENSION, PREVIEW_MAX_DIMENSION),
+                        Image.Resampling.BILINEAR,
+                    )
+                out = io.BytesIO()
+                img.save(out, format="JPEG", quality=85)
+                jpeg_bytes = out.getvalue()
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Unable to decode image for protected preview.",
         ) from exc
 
-    img.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
-    width, height = img.size
+    with _CACHE_LOCK:
+        _BASE_PREVIEW_CACHE[cache_key] = jpeg_bytes
+        _BASE_PREVIEW_CACHE.move_to_end(cache_key)
+        while len(_BASE_PREVIEW_CACHE) > _MAX_BASE_CACHE_ITEMS:
+            _BASE_PREVIEW_CACHE.popitem(last=False)
+
+    return jpeg_bytes
+
+
+def render_fast_image_preview(
+    *,
+    storage: StorageAdapter,
+    record: FileRecord,
+    watermark_text: str,
+    apply_watermark: bool = True,
+) -> tuple[bytes, str]:
+    """Render optimized JPEG preview (with lightweight recipient watermark for View Only)."""
+    cache_key = _base_cache_key(record)
+    if not apply_watermark:
+        return _get_or_build_base_jpeg(storage=storage, record=record), "image/jpeg"
+
+    wm_cache_key = f"{cache_key}:{watermark_text}"
+    now_mono = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _WATERMARKED_PREVIEW_CACHE.get(wm_cache_key)
+        if entry is not None and (now_mono - entry[0]) < _WATERMARK_CACHE_TTL_SECONDS:
+            _WATERMARKED_PREVIEW_CACHE.move_to_end(wm_cache_key)
+            return entry[1], "image/jpeg"
+
+    base_jpeg = _get_or_build_base_jpeg(storage=storage, record=record)
+    with Image.open(io.BytesIO(base_jpeg)) as base_img:
+        rgb_img = base_img.convert("RGBA")
+        width, height = rgb_img.size
 
     overlay = Image.new("RGBA", (width, height), (255, 255, 255, 0))
     draw = ImageDraw.Draw(overlay)
     font = ImageFont.load_default()
 
-    # Create diagonal watermark tile across a square canvas so rotation fills edges.
-    tile_size = max(width, height, 600)
-    text_layer = Image.new("RGBA", (tile_size * 2, tile_size * 2), (255, 255, 255, 0))
-    text_draw = ImageDraw.Draw(text_layer)
+    # Stamp staggered watermark grid cleanly across the frame without heavy giant-canvas rotation
+    rows = 4
+    cols = 2
+    step_y = max(90, height // rows)
+    step_x = max(240, width // cols)
+    for row_idx in range(rows):
+        y = int((row_idx + 0.4) * step_y)
+        x_offset = (row_idx % 2) * (step_x // 3)
+        for col_idx in range(cols):
+            x = max(16, int(col_idx * step_x + x_offset + 24)) % max(width - 120, 40)
+            draw.text((x + 1, y + 1), watermark_text, fill=(0, 0, 0, 95), font=font)
+            draw.text((x, y), watermark_text, fill=(255, 255, 255, 130), font=font)
 
-    step_y = max(95, height // 6)
-    step_x = max(260, len(watermark_text) * 7 + 80)
-    for y in range(40, tile_size * 2, step_y):
-        offset = ((y // step_y) % 2) * (step_x // 2)
-        for x in range(-tile_size // 2 + offset, tile_size * 2, step_x):
-            text_draw.text((x + 1, y + 1), watermark_text, fill=(0, 0, 0, 75), font=font)
-            text_draw.text((x, y), watermark_text, fill=(255, 255, 255, 115), font=font)
+    # Bottom protection ribbon
+    draw.rectangle([(0, max(0, height - 26)), (width, height)], fill=(15, 23, 42, 175))
+    draw.text((12, max(4, height - 20)), watermark_text, fill=(248, 250, 252, 230), font=font)
 
-    rotated = text_layer.rotate(28, resample=Image.Resampling.BICUBIC)
-    crop_left = (rotated.width - width) // 2
-    crop_top = (rotated.height - height) // 2
-    overlay.alpha_composite(
-        rotated.crop((crop_left, crop_top, crop_left + width, crop_top + height))
-    )
-
-    combined = Image.alpha_composite(img, overlay).convert("RGB")
+    combined = Image.alpha_composite(rgb_img, overlay).convert("RGB")
     out = io.BytesIO()
-    combined.save(out, format="PNG", optimize=True)
-    return out.getvalue()
+    combined.save(out, format="JPEG", quality=82)
+    result_bytes = out.getvalue()
+
+    with _CACHE_LOCK:
+        _WATERMARKED_PREVIEW_CACHE[wm_cache_key] = (now_mono, result_bytes)
+        _WATERMARKED_PREVIEW_CACHE.move_to_end(wm_cache_key)
+        while len(_WATERMARKED_PREVIEW_CACHE) > _MAX_WATERMARK_CACHE_ITEMS:
+            _WATERMARKED_PREVIEW_CACHE.popitem(last=False)
+
+    return result_bytes, "image/jpeg"
+
+
+def render_watermarked_image_png(
+    *,
+    storage: StorageAdapter,
+    record: FileRecord,
+    watermark_text: str,
+) -> bytes:
+    """Backward-compatible wrapper returning fast watermarked JPEG preview bytes."""
+    data, _ = render_fast_image_preview(
+        storage=storage,
+        record=record,
+        watermark_text=watermark_text,
+        apply_watermark=True,
+    )
+    return data
 
 
 def _extract_docx_sections(raw_bytes: bytes) -> list[dict]:
@@ -198,14 +297,13 @@ def _extract_pptx_sections(raw_bytes: bytes) -> list[dict]:
             slide_root = ET.fromstring(archive.read(slide_path))
             lines: list[str] = []
             for para in slide_root.findall(f".//{ns_a}p"):
-                texts = [t.text or "" for t in para.findall(f".//{ns_a}t")]
-                joined = "".join(texts).strip()
-                if joined:
-                    lines.append(joined)
+                text = "".join(t.text or "" for t in para.findall(f".//{ns_a}t")).strip()
+                if text:
+                    lines.append(text)
             sections.append(
                 {
                     "title": f"Slide {idx}",
-                    "items": lines or ["(No extractable text on this slide)"],
+                    "items": lines or ["(No text elements on this slide)"],
                 }
             )
     return sections or [{"title": "Presentation", "items": ["No slides found."]}]
@@ -217,48 +315,57 @@ def build_preview_descriptor(
     record: FileRecord,
     viewer_label: str,
 ) -> PreviewDescriptor:
-    """Build safe structured preview descriptor without leaking storage URLs."""
-    watermark_text = build_watermark_text(viewer_label)
+    """Produce structured preview metadata without redundant B2 round-trips on binary streams."""
+    size_bytes = (
+        record.actual_size_bytes
+        if record.actual_size_bytes is not None
+        else record.declared_size_bytes
+    )
+    watermark = build_watermark_text(viewer_label)
     mime = (record.mime_type or "").lower()
-    ext = (record.extension or "").lower()
-    size = record.actual_size_bytes or record.declared_size_bytes
 
     if mime in _IMAGE_MIME_TYPES:
         return PreviewDescriptor(
             kind="image",
             filename=record.original_filename,
-            mime_type="image/png",
-            size_bytes=size,
-            watermark_text=watermark_text,
+            mime_type="image/jpeg",
+            size_bytes=size_bytes,
+            watermark_text=watermark,
             supports_inline_stream=True,
         )
 
-    if mime == "application/pdf" or ext == ".pdf":
+    if mime == "application/pdf":
         return PreviewDescriptor(
             kind="pdf",
             filename=record.original_filename,
-            mime_type="application/pdf",
-            size_bytes=size,
-            watermark_text=watermark_text,
+            mime_type=mime,
+            size_bytes=size_bytes,
+            watermark_text=watermark,
             supports_inline_stream=True,
         )
 
-    if mime in _VIDEO_MIME_TYPES or ext in {".mp4", ".webm"}:
+    if mime in _VIDEO_MIME_TYPES:
         return PreviewDescriptor(
             kind="video",
             filename=record.original_filename,
-            mime_type=mime if mime in _VIDEO_MIME_TYPES else "video/mp4",
-            size_bytes=size,
-            watermark_text=watermark_text,
+            mime_type=mime,
+            size_bytes=size_bytes,
+            watermark_text=watermark,
             supports_inline_stream=True,
         )
 
-    if mime in _TEXT_MIME_TYPES or ext in {".txt", ".csv", ".json", ".md"}:
+    if not storage.object_exists(record.object_key):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared object is unavailable in private storage.",
+        )
+
+    if mime in _TEXT_MIME_TYPES:
         raw_bytes = _read_bounded_object_bytes(
             storage, record.object_key, MAX_TEXT_PREVIEW_BYTES
         )
         text = raw_bytes.decode("utf-8", errors="replace")
-        if mime == "application/json" or ext == ".json":
+        if mime == "application/json":
             try:
                 text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
             except Exception:
@@ -266,63 +373,59 @@ def build_preview_descriptor(
         return PreviewDescriptor(
             kind="text",
             filename=record.original_filename,
-            mime_type=mime or "text/plain",
-            size_bytes=size,
-            watermark_text=watermark_text,
+            mime_type=mime,
+            size_bytes=size_bytes,
+            watermark_text=watermark,
             supports_inline_stream=False,
             text_content=text,
         )
 
-    if mime == _DOCX_MIME or ext == ".docx":
+    if mime == _DOCX_MIME or mime == _XLSX_MIME or mime == _PPTX_MIME:
         raw_bytes = _read_bounded_object_bytes(
             storage, record.object_key, MAX_OFFICE_PREVIEW_BYTES
         )
-        return PreviewDescriptor(
-            kind="document",
-            filename=record.original_filename,
-            mime_type=mime or _DOCX_MIME,
-            size_bytes=size,
-            watermark_text=watermark_text,
-            supports_inline_stream=False,
-            sections=_extract_docx_sections(raw_bytes),
-        )
-
-    if mime == _XLSX_MIME or ext == ".xlsx":
-        raw_bytes = _read_bounded_object_bytes(
-            storage, record.object_key, MAX_OFFICE_PREVIEW_BYTES
-        )
-        return PreviewDescriptor(
-            kind="spreadsheet",
-            filename=record.original_filename,
-            mime_type=mime or _XLSX_MIME,
-            size_bytes=size,
-            watermark_text=watermark_text,
-            supports_inline_stream=False,
-            sections=_extract_xlsx_sections(raw_bytes),
-        )
-
-    if mime == _PPTX_MIME or ext == ".pptx":
-        raw_bytes = _read_bounded_object_bytes(
-            storage, record.object_key, MAX_OFFICE_PREVIEW_BYTES
-        )
-        return PreviewDescriptor(
-            kind="presentation",
-            filename=record.original_filename,
-            mime_type=mime or _PPTX_MIME,
-            size_bytes=size,
-            watermark_text=watermark_text,
-            supports_inline_stream=False,
-            sections=_extract_pptx_sections(raw_bytes),
-        )
+        try:
+            if mime == _DOCX_MIME:
+                return PreviewDescriptor(
+                    kind="document",
+                    filename=record.original_filename,
+                    mime_type=mime,
+                    size_bytes=size_bytes,
+                    watermark_text=watermark,
+                    supports_inline_stream=False,
+                    sections=_extract_docx_sections(raw_bytes),
+                )
+            if mime == _XLSX_MIME:
+                return PreviewDescriptor(
+                    kind="spreadsheet",
+                    filename=record.original_filename,
+                    mime_type=mime,
+                    size_bytes=size_bytes,
+                    watermark_text=watermark,
+                    supports_inline_stream=False,
+                    sections=_extract_xlsx_sections(raw_bytes),
+                )
+            return PreviewDescriptor(
+                kind="presentation",
+                filename=record.original_filename,
+                mime_type=mime,
+                size_bytes=size_bytes,
+                watermark_text=watermark,
+                supports_inline_stream=False,
+                sections=_extract_pptx_sections(raw_bytes),
+            )
+        except zipfile.BadZipFile:
+            pass
 
     return PreviewDescriptor(
         kind="unsupported",
         filename=record.original_filename,
-        mime_type=mime or "application/octet-stream",
-        size_bytes=size,
-        watermark_text=watermark_text,
+        mime_type=mime,
+        size_bytes=size_bytes,
+        watermark_text=watermark,
         supports_inline_stream=False,
         unsupported_reason=(
-            "This file format cannot be safely rendered in the protected viewer."
+            f"Protected in-browser preview is not available for '{record.extension}' files. "
+            "If View Only is active, downloads remain disabled."
         ),
     )

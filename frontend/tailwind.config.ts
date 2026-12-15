@@ -30,6 +30,15 @@ const config: Config = {
           ink: "#0B162C",
           body: "#334155",
         },
+        philpzo: {
+          burgundy: "#55263A",
+          "burgundy-dark": "#3E1B2A",
+          gold: "#D6A84B",
+          "gold-soft": "#F6EBD0",
+          ivory: "#F3EBDD",
+          "ivory-light": "#FAF6EF",
+          charcoal: "#34302D",
+        },
       },
       fontFamily: {
         sans: [

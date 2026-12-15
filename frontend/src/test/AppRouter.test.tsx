@@ -61,15 +61,13 @@ describe("CloudVault Module 2 Auth, Protected Routes & UI", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /CloudVault — A Serverless, Zero-Trust Cloud File Storage and Sharing System/i,
+        name: /CloudVault — Secure Cloud Storage & Controlled File Sharing/i,
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Sign In/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /Create Account/i }).length).toBeGreaterThan(0);
-
-    await waitFor(() => {
-      expect(screen.getByText(/Backend Online/i)).toBeInTheDocument();
-    });
+    expect(screen.getAllByRole("link", { name: /Get Started/i }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/About PHILPZO/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Backend Online/i)).not.toBeInTheDocument();
   });
 
   it("redirects unauthenticated users from protected workspace routes to /login", async () => {
@@ -201,7 +199,7 @@ describe("CloudVault Module 2 Auth, Protected Routes & UI", () => {
 
     await user.click(screen.getByRole("button", { name: /Create Account/i }));
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
     });
     expect(screen.getAllByText("Alice Tester").length).toBeGreaterThan(0);
   });
@@ -343,14 +341,16 @@ describe("CloudVault Module 2 Auth, Protected Routes & UI", () => {
     await user.click(screen.getByRole("button", { name: /Sign In/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("link", { name: "Files" }));
-    expect(screen.getByRole("heading", { name: "Files" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "My Files" }));
+    expect(screen.getByRole("heading", { name: "My Files" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("link", { name: "Security" }));
-    expect(screen.getByRole("heading", { name: "Security" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Security & Privacy" }));
+    expect(
+      screen.getByRole("heading", { name: "Security & Privacy", level: 1 }),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("alice@example.com").length).toBeGreaterThanOrEqual(1);
 
     await user.click(screen.getByRole("button", { name: /Sign out/i }));

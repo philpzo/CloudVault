@@ -185,6 +185,9 @@ export function LoginPage() {
             </div>
           </CardContent>
         </Card>
+        <p className="text-center text-[11px] text-vault-muted">
+          CloudVault — A product by <span className="font-semibold text-philpzo-burgundy">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
+        </p>
       </div>
     </div>
   );

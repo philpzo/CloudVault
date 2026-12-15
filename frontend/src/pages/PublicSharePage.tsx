@@ -132,11 +132,30 @@ export function PublicSharePage() {
     setViewerPreview(null);
 
     try {
-      const desc = await fetchPublicPreviewDescriptor(token, fileId, accessToken);
-      setViewerPreview(desc);
-      if (desc.supports_inline_stream) {
-        const objectUrl = await fetchPublicPreviewMediaUrl(token, fileId, accessToken);
+      const targetMime =
+        fileId && folderContents
+          ? folderContents.files.find((f) => f.id === fileId)?.mime_type
+          : shareInfo.mime_type;
+      const shouldPreloadMedia =
+        Boolean(targetMime) &&
+        (targetMime!.startsWith("image/") ||
+          targetMime === "application/pdf" ||
+          targetMime!.startsWith("video/"));
+
+      if (shouldPreloadMedia) {
+        const [desc, objectUrl] = await Promise.all([
+          fetchPublicPreviewDescriptor(token, fileId, accessToken),
+          fetchPublicPreviewMediaUrl(token, fileId, accessToken),
+        ]);
+        setViewerPreview(desc);
         setViewerMediaUrl(objectUrl);
+      } else {
+        const desc = await fetchPublicPreviewDescriptor(token, fileId, accessToken);
+        setViewerPreview(desc);
+        if (desc.supports_inline_stream) {
+          const objectUrl = await fetchPublicPreviewMediaUrl(token, fileId, accessToken);
+          setViewerMediaUrl(objectUrl);
+        }
       }
     } catch (err) {
       if (err instanceof ApiError) {

@@ -34,8 +34,8 @@ def _utc_now() -> datetime:
 
 def _generate_image_thumbnail(
     raw_bytes: bytes, *, max_size: int
-) -> tuple[bytes, int, int]:
-    """Return PNG thumbnail bytes along with original (width, height)."""
+) -> tuple[bytes, int, int, bytes]:
+    """Return (PNG thumbnail bytes <= max_size, width, height, normalized JPEG <= 1280px preview)."""
     with Image.open(io.BytesIO(raw_bytes)) as img:
         normalized = ImageOps.exif_transpose(img)
         width, height = normalized.size
@@ -45,7 +45,13 @@ def _generate_image_thumbnail(
         thumb.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
         out = io.BytesIO()
         thumb.save(out, format="PNG", optimize=True)
-        return out.getvalue(), int(width), int(height)
+
+        preview_img = normalized.convert("RGB")
+        if max(preview_img.size) > 1280:
+            preview_img.thumbnail((1280, 1280), Image.Resampling.BILINEAR)
+        prev_out = io.BytesIO()
+        preview_img.save(prev_out, format="JPEG", quality=84)
+        return out.getvalue(), int(width), int(height), prev_out.getvalue()
 
 
 def inspect_and_process_file(
@@ -181,6 +187,9 @@ def inspect_and_process_file(
         if record.thumbnail_object_key:
             storage.delete_object(record.thumbnail_object_key)
             record.thumbnail_object_key = None
+        if record.preview_object_key:
+            storage.delete_object(record.preview_object_key)
+            record.preview_object_key = None
         db.flush()
 
         quota = db.scalar(select(StorageQuota).where(StorageQuota.user_id == record.owner_id))
@@ -209,13 +218,16 @@ def inspect_and_process_file(
     if record.mime_type in IMAGE_THUMBNAIL_MIME_TYPES and record.status == "active":
         raw_image = b"".join(storage.iter_object_chunks(record.object_key))
         try:
-            thumb_bytes, width, height = _generate_image_thumbnail(
+            thumb_bytes, width, height, preview_bytes = _generate_image_thumbnail(
                 raw_image,
                 max_size=settings.THUMBNAIL_MAX_SIZE,
             )
             thumb_key = f"thumbnails/{record.owner_id}/{record.id}.png"
             storage.put_object(thumb_key, thumb_bytes, content_type="image/png")
+            preview_key = f"previews/{record.owner_id}/{record.id}.jpg"
+            storage.put_object(preview_key, preview_bytes, content_type="image/jpeg")
             record.thumbnail_object_key = thumb_key
+            record.preview_object_key = preview_key
             record.image_width = width
             record.image_height = height
         except (UnidentifiedImageError, OSError) as exc:

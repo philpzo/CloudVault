@@ -301,7 +301,7 @@ def test_view_only_blocks_downloads_watermarks_preview_and_expires_per_recipient
         headers={"Authorization": f"Bearer {friend_a_tok}"},
     )
     assert img_resp.status_code == 200
-    assert img_resp.headers["content-type"].startswith("image/png")
+    assert img_resp.headers["content-type"].startswith("image/jpeg")
     assert "no-store" in img_resp.headers["cache-control"]
     assert img_resp.content != raw_png  # Watermark burned into image
 
@@ -467,4 +467,69 @@ def test_folder_share_inheritance_scoping_and_revocation(share_env) -> None:
             headers={"Authorization": f"Bearer {bob_tok}"},
         ).status_code
         == 410
+    )
+
+
+def test_file_star_trash_restore_and_permanent_delete(share_env) -> None:
+    client, session_factory, storage = share_env
+    alice_tok, _ = _register(client, "Alice", "alice.star@example.com")
+    fid = _seed_file(
+        session_factory,
+        storage,
+        owner_email="alice.star@example.com",
+        filename="notes.txt",
+        mime_type="text/plain",
+        data=b"hello star trash",
+    )
+
+    star_res = client.post(
+        f"/api/v1/files/{fid}/star",
+        headers={"Authorization": f"Bearer {alice_tok}"},
+        json={"starred": True},
+    )
+    assert star_res.status_code == 200
+    assert star_res.json()["is_starred"] is True
+
+    starred_list = client.get(
+        "/api/v1/files?starred=true",
+        headers={"Authorization": f"Bearer {alice_tok}"},
+    )
+    assert starred_list.status_code == 200
+    assert starred_list.json()["total"] == 1
+
+    trash_res = client.post(
+        f"/api/v1/files/{fid}/trash",
+        headers={"Authorization": f"Bearer {alice_tok}"},
+    )
+    assert trash_res.status_code == 200
+    assert trash_res.json()["status"] == "trashed"
+
+    assert (
+        client.get(
+            "/api/v1/files",
+            headers={"Authorization": f"Bearer {alice_tok}"},
+        ).json()["total"]
+        == 0
+    )
+    assert (
+        client.get(
+            "/api/v1/files?trashed=true",
+            headers={"Authorization": f"Bearer {alice_tok}"},
+        ).json()["total"]
+        == 1
+    )
+
+    restore_res = client.post(
+        f"/api/v1/files/{fid}/restore",
+        headers={"Authorization": f"Bearer {alice_tok}"},
+    )
+    assert restore_res.status_code == 200
+    assert restore_res.json()["status"] == "active"
+
+    assert (
+        client.get(
+            "/api/v1/files",
+            headers={"Authorization": f"Bearer {alice_tok}"},
+        ).json()["total"]
+        == 1
     )

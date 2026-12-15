@@ -1,50 +1,76 @@
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ModuleNoticeBanner } from "@/components/layout/ModuleNoticeBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopNav } from "@/components/layout/TopNav";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/hooks/useAuth";
-import { useHealthStatus } from "@/hooks/useHealthStatus";
 import { useSidebar } from "@/hooks/useSidebar";
 import type { UserProfile } from "@/types/api";
 import { formatBytes } from "@/utils/format";
 
 const routeMetadata: Record<string, { title: string; subtitle: string }> = {
   "/app": {
-    title: "Dashboard",
-    subtitle: "Authenticated workspace overview, quota allocation, and live API telemetry",
+    title: "Overview",
+    subtitle: "Your personal CloudVault storage usage, recent files, and quick actions",
   },
   "/app/files": {
-    title: "Files",
-    subtitle: "Encrypted object workspace, filters, uploads, and background scan status",
+    title: "My Files",
+    subtitle: "Upload, organize, preview, star, download, and share your private files",
   },
   "/app/folders": {
-    title: "Folders",
-    subtitle: "Hierarchical folder organization and zero-trust access boundaries",
+    title: "My Folders",
+    subtitle: "Create nested directories and share entire folders with verified recipients",
+  },
+  "/app/recent": {
+    title: "Recent Files",
+    subtitle: "Quick access to your latest uploaded and modified files",
+  },
+  "/app/starred": {
+    title: "Starred",
+    subtitle: "Important files bookmarked for fast everyday access",
+  },
+  "/app/shared-with-me": {
+    title: "Shared With Me",
+    subtitle: "Files and folders shared directly with your verified account",
   },
   "/app/sharing": {
-    title: "Sharing",
-    subtitle: "Expiring, recipient-restricted, and immediately revocable share links",
+    title: "Shared By Me",
+    subtitle: "Manage active outgoing shares and revoke access immediately anytime",
+  },
+  "/app/pending-invitations": {
+    title: "Pending Invitations",
+    subtitle: "Incoming file and folder shares waiting for email verification",
+  },
+  "/app/trash": {
+    title: "Trash",
+    subtitle: "Restore accidentally removed files or delete them permanently",
+  },
+  "/app/storage": {
+    title: "Storage Overview",
+    subtitle: "Monitor your storage capacity and usage across file categories",
+  },
+  "/app/settings": {
+    title: "Account Settings",
+    subtitle: "Manage your profile, email verification, password, and linked sign-in methods",
   },
   "/app/activity": {
-    title: "Activity",
-    subtitle: "Immutable zero-trust audit timeline and event categories",
+    title: "Activity History",
+    subtitle: "Review file access, uploads, and sharing events across your account",
   },
   "/app/security": {
-    title: "Security",
-    subtitle: "Zero-trust posture and active JWT/refresh session governance",
+    title: "Security & Privacy",
+    subtitle: "Privacy posture, recipient controls, and account protection overview",
+  },
+  "/app/help": {
+    title: "Help & Support",
+    subtitle: "Guides for uploads, folder sharing, View Only links, and account recovery",
   },
 };
 
 export interface AppShellContext {
   user: UserProfile;
-  healthState: ReturnType<typeof useHealthStatus>["state"];
-  healthData: ReturnType<typeof useHealthStatus>["data"];
-  dbHealth: ReturnType<typeof useHealthStatus>["dbHealth"];
-  refreshHealth: ReturnType<typeof useHealthStatus>["refresh"];
 }
 
 export function AppShellLayout() {
@@ -52,12 +78,6 @@ export function AppShellLayout() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { isMobileOpen, openMobile, closeMobile } = useSidebar();
-  const {
-    state: healthState,
-    data: healthData,
-    dbHealth,
-    refresh: refreshHealth,
-  } = useHealthStatus();
 
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -65,8 +85,8 @@ export function AppShellLayout() {
   if (!user) return null;
 
   const meta = routeMetadata[location.pathname] ?? {
-    title: "CloudVault Workspace",
-    subtitle: "Zero-trust cloud file storage and sharing",
+    title: "CloudVault",
+    subtitle: "Private cloud file storage and controlled sharing by PHILPZO",
   };
 
   async function handleLogout() {
@@ -98,8 +118,6 @@ export function AppShellLayout() {
           pageSubtitle={meta.subtitle}
           user={user}
           onOpenMobileMenu={openMobile}
-          healthState={healthState}
-          onRefreshHealth={() => void refreshHealth()}
           onOpenProfileModal={() => setProfileDialogOpen(true)}
           onGlobalSearch={handleGlobalSearch}
           onLogout={() => void handleLogout()}
@@ -107,32 +125,25 @@ export function AppShellLayout() {
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <ModuleNoticeBanner />
-
-          <Outlet
-            context={
-              {
-                user,
-                healthState,
-                healthData,
-                dbHealth,
-                refreshHealth,
-              } satisfies AppShellContext
-            }
-          />
+          <Outlet context={{ user } satisfies AppShellContext} />
         </main>
+
+        <footer className="border-t border-vault-border bg-white/80 px-4 py-3 text-center text-[11px] text-vault-muted sm:px-6 lg:px-8">
+          CloudVault — A product by{" "}
+          <span className="font-semibold text-philpzo-burgundy">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
+        </footer>
       </div>
 
       <Dialog
         open={profileDialogOpen}
         onClose={() => setProfileDialogOpen(false)}
-        title="Account & Session Profile"
-        description="Verified from GET /api/v1/auth/me with in-memory JWT & HttpOnly refresh cookie."
+        title="Account Profile"
+        description="Your CloudVault workspace identity and storage allocation."
         footer={
           <div className="flex items-center gap-2">
-            <Link to="/app/security" onClick={() => setProfileDialogOpen(false)}>
+            <Link to="/app/settings" onClick={() => setProfileDialogOpen(false)}>
               <Button size="sm" variant="outline">
-                Security &amp; Sessions
+                Account Settings
               </Button>
             </Link>
             <Button
@@ -141,7 +152,7 @@ export function AppShellLayout() {
               onClick={() => void handleLogout()}
               isLoading={isLoggingOut}
             >
-              Logout
+              Sign out
             </Button>
             <Button size="sm" onClick={() => setProfileDialogOpen(false)}>
               Close
@@ -155,15 +166,13 @@ export function AppShellLayout() {
               <p className="text-sm font-semibold text-navy-900">{user.full_name}</p>
               <p className="text-xs text-vault-muted">{user.email}</p>
             </div>
-            <Badge variant="success">{user.account_status}</Badge>
+            <Badge variant={user.email_verified ? "success" : "warning"}>
+              {user.email_verified ? "Verified" : "Unverified"}
+            </Badge>
           </div>
           <div className="space-y-1.5 rounded-lg border border-vault-border bg-white p-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-vault-muted">User UUID</span>
-              <span className="truncate font-mono text-navy-900">{user.id}</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-vault-muted">Allocated Quota</span>
+              <span className="text-vault-muted">Storage Used</span>
               <span className="font-medium text-navy-900">
                 {user.storage_quota
                   ? `${formatBytes(user.storage_quota.used_storage_bytes)} / ${formatBytes(user.storage_quota.max_storage_bytes)}`
@@ -171,7 +180,7 @@ export function AppShellLayout() {
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-vault-muted">Account Created</span>
+              <span className="text-vault-muted">Member Since</span>
               <span className="font-medium text-navy-900">
                 {new Date(user.created_at).toLocaleDateString()}
               </span>

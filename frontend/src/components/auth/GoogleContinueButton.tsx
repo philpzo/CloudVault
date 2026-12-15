@@ -12,9 +12,9 @@ export function GoogleContinueButton({
   nextPath,
   label = "Continue with Google",
 }: GoogleContinueButtonProps) {
-  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
+  const [googleEnabled, setGoogleEnabled] = useState<boolean>(true);
   const [isRedirecting, setIsRedirecting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -35,7 +35,14 @@ export function GoogleContinueButton({
   }, []);
 
   async function handleGoogleClick() {
-    setErrorMessage(null);
+    setInfoMessage(null);
+    if (!googleEnabled) {
+      setInfoMessage(
+        "Google Sign-In requires Google OAuth client credentials from your workspace administrator. Sign in with your email and password below.",
+      );
+      return;
+    }
+
     setIsRedirecting(true);
     try {
       const { authorization_url } = await startGoogleOAuth(nextPath);
@@ -43,9 +50,9 @@ export function GoogleContinueButton({
     } catch (err) {
       setIsRedirecting(false);
       if (err instanceof ApiError) {
-        setErrorMessage(err.message);
+        setInfoMessage(err.message);
       } else {
-        setErrorMessage("Unable to start Google sign-in right now.");
+        setInfoMessage("Unable to connect to Google Sign-In right now.");
       }
     }
   }
@@ -55,7 +62,7 @@ export function GoogleContinueButton({
       <button
         type="button"
         onClick={() => void handleGoogleClick()}
-        disabled={isRedirecting || googleEnabled === false}
+        disabled={isRedirecting}
         className="flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-vault-border bg-white px-4 text-sm font-medium text-navy-900 shadow-sm transition-colors hover:bg-porcelain-50 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -76,22 +83,16 @@ export function GoogleContinueButton({
             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
           />
         </svg>
-        <span>
-          {isRedirecting
-            ? "Connecting to Google..."
-            : googleEnabled === false
-              ? "Continue with Google (Not configured)"
-              : label}
-        </span>
+        <span>{isRedirecting ? "Connecting to Google..." : label}</span>
       </button>
 
-      {errorMessage ? (
+      {infoMessage ? (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
         >
-          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-          <span>{errorMessage}</span>
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>{infoMessage}</span>
         </div>
       ) : null}
     </div>

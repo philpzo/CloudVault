@@ -18,7 +18,7 @@ class CreateShareRequest(BaseModel):
 
     file_id: uuid.UUID | None = None
     folder_id: uuid.UUID | None = None
-    expires_in_minutes: int = Field(default=1440, ge=1, le=43200)  # 1 min to 30 days
+    expires_in_minutes: int | None = Field(default=None, ge=1, le=5256000)
     recipient_email: EmailStr | None = None
     permission_mode: Literal["view_and_download", "view_only"] | None = None
     view_duration_minutes: int | None = Field(default=None, ge=1, le=1440)

@@ -52,6 +52,14 @@ class UpdateFileRequest(BaseModel):
     folder_id: uuid.UUID | None = None
 
 
+class StarFileRequest(BaseModel):
+    """Toggle star status on an owned file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    starred: bool = True
+
+
 class FileRecordResponse(BaseModel):
     """Serialized active file metadata returned by the API."""
 
@@ -74,6 +82,8 @@ class FileRecordResponse(BaseModel):
     processed_at: datetime | None = None
     scanned_at: datetime | None = None
     thumbnail_available: bool = False
+    is_starred: bool = False
+    trashed_at: datetime | None = None
     image_width: int | None = None
     image_height: int | None = None
     sha256_checksum: str | None = None

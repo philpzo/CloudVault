@@ -3,14 +3,13 @@ import { useOutletContext } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
-  Database,
   KeyRound,
   Lock,
   MailCheck,
-  MonitorSmartphone,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
+  Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -31,7 +30,7 @@ import type { ActivityLogItem } from "@/types/api";
 
 export function SecurityPage() {
   const { accessToken, logout } = useAuth();
-  const { user, healthState } = useOutletContext<AppShellContext>();
+  const { user } = useOutletContext<AppShellContext>();
   const [securityEvents, setSecurityEvents] = useState<ActivityLogItem[]>([]);
   const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
   const [verifyLoading, setVerifyLoading] = useState(false);
@@ -75,7 +74,7 @@ export function SecurityPage() {
       const res = await requestEmailVerification(accessToken);
       setVerifyNotice(res.message);
     } catch (err) {
-      setVerifyNotice(err instanceof ApiError ? err.message : "Failed to send verification email.");
+      setVerifyNotice(err instanceof ApiError ? err.message : "Failed to send verification link.");
     } finally {
       setVerifyLoading(false);
     }
@@ -112,83 +111,77 @@ export function SecurityPage() {
 
   return (
     <div className="space-y-6">
-      {/* Security Overview Banner Card */}
+      {/* Customer Security & Privacy Guarantees */}
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <div>
-            <CardTitle>Zero-Trust Security &amp; Access Control</CardTitle>
+            <CardTitle>Security &amp; Privacy</CardTitle>
             <CardDescription>
-              Deny-by-default central permission engine, IDOR defense, and storage isolation
+              How CloudVault protects your files, folders, and shared access links
             </CardDescription>
           </div>
-          <Badge variant="success">Zero-Trust Enforced</Badge>
+          <Badge variant="success">Private by Default</Badge>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
             <div className="flex items-center justify-between">
-              <Database className="h-4 w-4 text-electric-600" />
+              <Lock className="h-4 w-4 text-philpzo-burgundy" />
               <Badge variant="success">Private</Badge>
             </div>
             <h3 className="mt-3 text-sm font-semibold text-navy-900">
-              Private MinIO Bucket &amp; Signed TTL
+              Private File Isolation
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-vault-muted">
-              Bucket <code className="font-mono">cloudvault-private</code> enforces{" "}
-              <code className="font-mono">anonymous=none</code>. Presigned URLs are capped at
-              short expiration windows after authorization.
+              Files you upload are never publicly browsable. Only you and recipients you explicitly authorize can open them.
             </p>
           </div>
 
           <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
             <div className="flex items-center justify-between">
-              <ShieldCheck className="h-4 w-4 text-electric-600" />
-              <Badge variant={healthState === "online" ? "success" : "warning"}>
-                {healthState === "online" ? "API Active" : "API Offline"}
-              </Badge>
+              <Users className="h-4 w-4 text-philpzo-burgundy" />
+              <Badge variant="accent">Controlled</Badge>
             </div>
             <h3 className="mt-3 text-sm font-semibold text-navy-900">
-              Deny-by-Default Permission Engine
+              Recipient &amp; Timer Enforcement
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-vault-muted">
-              Every <code className="font-mono">read</code>, <code className="font-mono">upload</code>,{" "}
-              <code className="font-mono">download</code>, <code className="font-mono">rename</code>,{" "}
-              <code className="font-mono">move</code>, <code className="font-mono">delete</code>, and{" "}
-              <code className="font-mono">share</code> action checks ownership &amp; active grants.
+              View-Only links block downloads and enforce an independent 15-minute window starting on each recipient&apos;s first open.
             </p>
           </div>
 
           <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
             <div className="flex items-center justify-between">
-              <KeyRound className="h-4 w-4 text-electric-600" />
-              <Badge variant="success">Enforced</Badge>
+              <KeyRound className="h-4 w-4 text-philpzo-burgundy" />
+              <Badge variant="success">Protected</Badge>
             </div>
             <h3 className="mt-3 text-sm font-semibold text-navy-900">
-              Argon2id &amp; JWT Rotation
+              Account &amp; Link Revocation
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-vault-muted">
-              Access JWTs stay strictly in memory, refresh tokens rotate in{" "}
-              <code className="font-mono">HttpOnly</code> cookies, and extra client ID fields are rejected.
+              Revoking a share link blocks access right away, and changing your password signs out older browser sessions automatically.
             </p>
           </div>
         </CardContent>
       </Card>
 
-      {/* Account & Session Security Sections */}
+      {/* Account Identity & Activity Summary */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>Account Security</CardTitle>
+              <CardTitle>Identity &amp; Verification</CardTitle>
               <CardDescription>
-                Verified identity and authorization posture
+                Your verified account identity used for receiving shared files
               </CardDescription>
             </div>
-            <Badge variant="success">{user.account_status}</Badge>
+            <Badge variant={user.email_verified ? "success" : "warning"}>
+              {user.email_verified ? "Verified" : "Unverified"}
+            </Badge>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between rounded-lg border border-vault-border bg-porcelain-50 p-3.5">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-philpzo-burgundy text-white">
                   <UserCheck className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
@@ -198,9 +191,7 @@ export function SecurityPage() {
                   <p className="truncate text-xs text-vault-muted">{user.email}</p>
                 </div>
               </div>
-              <Badge variant={user.email_verified ? "success" : "warning"}>
-                {user.email_verified ? "Verified" : "Unverified"}
-              </Badge>
+              <Badge variant="neutral">{user.account_status}</Badge>
             </div>
 
             {!user.email_verified ? (
@@ -215,7 +206,7 @@ export function SecurityPage() {
                   onClick={() => void handleSendVerification()}
                   isLoading={verifyLoading}
                 >
-                  Resend Link
+                  Send Verification Link
                 </Button>
               </div>
             ) : null}
@@ -227,10 +218,10 @@ export function SecurityPage() {
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between rounded-lg border border-vault-border px-3.5 py-2.5">
                 <span className="inline-flex items-center gap-2 text-vault-body">
-                  <Lock className="h-3.5 w-3.5 text-emerald-600" />
-                  Linked Sign-In Methods
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                  Sign-In Methods Enabled
                 </span>
-                <span className="font-medium text-navy-900">
+                <span className="font-medium capitalize text-navy-900">
                   {(user.auth_providers && user.auth_providers.length > 0
                     ? user.auth_providers
                     : ["password"]
@@ -239,18 +230,11 @@ export function SecurityPage() {
               </div>
               <div className="flex items-center justify-between rounded-lg border border-vault-border px-3.5 py-2.5">
                 <span className="inline-flex items-center gap-2 text-vault-body">
-                  <Lock className="h-3.5 w-3.5 text-emerald-600" />
-                  Password Hashing Algorithm
-                </span>
-                <Badge variant="success">Argon2id</Badge>
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-vault-border px-3.5 py-2.5">
-                <span className="inline-flex items-center gap-2 text-vault-body">
-                  <ShieldAlert className="h-3.5 w-3.5 text-electric-600" />
-                  Recorded Security Denials / Alerts
+                  <ShieldAlert className="h-3.5 w-3.5 text-philpzo-burgundy" />
+                  Blocked Access Attempts
                 </span>
                 <Badge variant={deniedCount > 0 || warningCount > 0 ? "warning" : "success"}>
-                  {deniedCount} denied • {warningCount} alerts
+                  {deniedCount} blocked • {warningCount} notices
                 </Badge>
               </div>
             </div>
@@ -258,113 +242,69 @@ export function SecurityPage() {
         </Card>
 
         <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle>Session &amp; Audit Governance</CardTitle>
-              <CardDescription>
-                Zero-trust verification guarantees
-              </CardDescription>
-            </div>
-            <Badge variant="success">Active Session</Badge>
+          <CardHeader>
+            <CardTitle>
+              {user.has_password === false ? "Set Account Password" : "Change Password"}
+            </CardTitle>
+            <CardDescription>
+              Updating your password protects your account and closes older sessions across devices.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-lg border border-vault-border bg-porcelain-50 p-4">
-              <div className="flex items-center gap-3">
-                <MonitorSmartphone className="h-5 w-5 text-electric-600" />
+          <CardContent>
+            <form onSubmit={(e) => void handleChangePassword(e)} className="space-y-3.5">
+              {user.has_password !== false ? (
                 <div>
-                  <p className="text-sm font-semibold text-navy-900">
-                    Current Browser Session
-                  </p>
-                  <p className="text-xs text-vault-muted">
-                    Identity derived solely from validated JWT claims; forged owner/object keys rejected.
-                  </p>
+                  <label
+                    htmlFor="current-password"
+                    className="mb-1 block text-xs font-medium text-navy-800"
+                  >
+                    Current Password
+                  </label>
+                  <Input
+                    id="current-password"
+                    type="password"
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    disabled={passwordLoading}
+                  />
+                </div>
+              ) : null}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="new-password"
+                    className="mb-1 block text-xs font-medium text-navy-800"
+                  >
+                    New Password
+                  </label>
+                  <Input
+                    id="new-password"
+                    type="password"
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    disabled={passwordLoading}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="confirm-new-password"
+                    className="mb-1 block text-xs font-medium text-navy-800"
+                  >
+                    Confirm New Password
+                  </label>
+                  <Input
+                    id="confirm-new-password"
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    disabled={passwordLoading}
+                  />
                 </div>
               </div>
-            </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between rounded-lg border border-vault-border bg-white px-3.5 py-2.5">
-                <span className="inline-flex items-center gap-1.5 text-vault-body">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  Refresh token reuse detection &amp; revocation
-                </span>
-                <span className="font-mono text-vault-muted">Active</span>
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-vault-border bg-white px-3.5 py-2.5">
-                <span className="inline-flex items-center gap-1.5 text-vault-body">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  Suspicious repeated-failure detection &amp; audit logging
-                </span>
-                <span className="font-mono text-vault-muted">Enforced</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      {/* Change / Set Password Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {user.has_password === false ? "Set Local Password" : "Change Account Password"}
-          </CardTitle>
-          <CardDescription>
-            Updating your password revokes all existing refresh sessions and requires signing in again.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={(e) => void handleChangePassword(e)} className="grid gap-4 md:grid-cols-3">
-            {user.has_password !== false ? (
-              <div>
-                <label
-                  htmlFor="current-password"
-                  className="mb-1.5 block text-xs font-medium text-navy-800"
-                >
-                  Current Password
-                </label>
-                <Input
-                  id="current-password"
-                  type="password"
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  disabled={passwordLoading}
-                />
-              </div>
-            ) : null}
-            <div>
-              <label
-                htmlFor="new-password"
-                className="mb-1.5 block text-xs font-medium text-navy-800"
-              >
-                New Password
-              </label>
-              <Input
-                id="new-password"
-                type="password"
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                disabled={passwordLoading}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="confirm-new-password"
-                className="mb-1.5 block text-xs font-medium text-navy-800"
-              >
-                Confirm New Password
-              </label>
-              <Input
-                id="confirm-new-password"
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                disabled={passwordLoading}
-              />
-            </div>
-
-            <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3">
               {passwordError ? (
                 <div className="flex items-center gap-2 text-xs text-red-700">
                   <AlertCircle className="h-4 w-4 shrink-0" />
@@ -376,17 +316,17 @@ export function SecurityPage() {
                   <span>{passwordSuccess}</span>
                 </div>
               ) : (
-                <span className="text-xs text-vault-muted">
-                  Minimum 10 characters with uppercase, lowercase, digit, and symbol.
-                </span>
+                <p className="text-[11px] text-vault-muted">
+                  Minimum 10 characters with uppercase, lowercase, number, and special symbol.
+                </p>
               )}
               <Button type="submit" size="sm" isLoading={passwordLoading}>
                 Update Password
               </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

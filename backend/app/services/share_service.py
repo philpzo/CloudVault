@@ -38,7 +38,7 @@ from app.services.permission_service import (
 )
 from app.services.preview_service import (
     build_preview_descriptor,
-    render_watermarked_image_png,
+    render_fast_image_preview,
 )
 from app.services.security_log_service import record_security_event
 
@@ -146,7 +146,7 @@ def create_share_link(
     actor: User,
     file_id: uuid.UUID | None = None,
     folder_id: uuid.UUID | None = None,
-    expires_in_minutes: int = 1440,
+    expires_in_minutes: int | None = None,
     recipient_email: str | None = None,
     permission_mode: str = "view_and_download",
     view_duration_minutes: int | None = None,
@@ -195,7 +195,17 @@ def create_share_link(
     raw_token = generate_share_token()
     token_hash = hash_share_token(raw_token)
     now = _utc_now()
-    expires_at = now + timedelta(minutes=expires_in_minutes)
+    effective_mode = (
+        "view_only" if permission_mode == "view_only" else "view_and_download"
+    )
+    # View & Download stays active until revoked unless an explicit expiration is passed;
+    # View Only allows recipients 30 days to open, triggering an independent 15m timer on first open.
+    effective_link_minutes = (
+        expires_in_minutes
+        if expires_in_minutes is not None
+        else (43200 if effective_mode == "view_only" else 5256000)
+    )
+    expires_at = now + timedelta(minutes=effective_link_minutes)
     clean_recipient = normalize_email(recipient_email) if recipient_email else None
 
     recipient_user: User | None = None
@@ -205,9 +215,6 @@ def create_share_link(
         if recipient_user is None:
             invitation_status = "pending_verification"
 
-    effective_mode = (
-        "view_only" if permission_mode == "view_only" else "view_and_download"
-    )
     default_view_minutes = settings.VIEW_ONLY_SESSION_MINUTES if settings else 15
     effective_view_duration = (
         view_duration_minutes or default_view_minutes
@@ -1182,13 +1189,14 @@ def prepare_shared_preview_stream(
         viewer_label=viewer_label,
     )
     if descriptor.kind == "image":
-        watermarked = render_watermarked_image_png(
+        fast_bytes, fast_mime = render_fast_image_preview(
             storage=storage,
             record=file_record,
             watermark_text=descriptor.watermark_text,
+            apply_watermark=_is_view_only_share(share),
         )
         db.commit()
-        return file_record, "image/png", watermarked
+        return file_record, fast_mime, fast_bytes
     if not descriptor.supports_inline_stream:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

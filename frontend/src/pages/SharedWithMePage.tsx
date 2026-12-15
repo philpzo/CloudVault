@@ -44,7 +44,11 @@ import type {
 } from "@/types/api";
 import { formatBytes } from "@/utils/format";
 
-export function SharedWithMePage() {
+export function SharedWithMePage({
+  mode = "all",
+}: {
+  mode?: "all" | "pending";
+} = {}) {
   const { accessToken } = useAuth();
   const { user } = useOutletContext<AppShellContext>();
 
@@ -148,19 +152,38 @@ export function SharedWithMePage() {
     setViewerPreview(null);
 
     try {
-      const desc = await fetchRecipientPreviewDescriptor(
-        accessToken,
-        share.share_id,
-        fileId,
-      );
-      setViewerPreview(desc);
-      if (desc.supports_inline_stream) {
-        const objectUrl = await fetchRecipientPreviewMediaUrl(
+      const targetMime =
+        fileId && folderContents
+          ? folderContents.files.find((f) => f.id === fileId)?.mime_type
+          : share.mime_type;
+      const shouldPreloadMedia =
+        Boolean(targetMime) &&
+        (targetMime!.startsWith("image/") ||
+          targetMime === "application/pdf" ||
+          targetMime!.startsWith("video/"));
+
+      if (shouldPreloadMedia) {
+        const [desc, objectUrl] = await Promise.all([
+          fetchRecipientPreviewDescriptor(accessToken, share.share_id, fileId),
+          fetchRecipientPreviewMediaUrl(accessToken, share.share_id, fileId),
+        ]);
+        setViewerPreview(desc);
+        setViewerMediaUrl(objectUrl);
+      } else {
+        const desc = await fetchRecipientPreviewDescriptor(
           accessToken,
           share.share_id,
           fileId,
         );
-        setViewerMediaUrl(objectUrl);
+        setViewerPreview(desc);
+        if (desc.supports_inline_stream) {
+          const objectUrl = await fetchRecipientPreviewMediaUrl(
+            accessToken,
+            share.share_id,
+            fileId,
+          );
+          setViewerMediaUrl(objectUrl);
+        }
       }
       void loadSharedItems();
     } catch (err) {
@@ -203,9 +226,13 @@ export function SharedWithMePage() {
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0">
           <div>
-            <CardTitle>Shared with Me</CardTitle>
+            <CardTitle>
+              {mode === "pending" ? "Pending Invitations" : "Shared With Me"}
+            </CardTitle>
             <CardDescription>
-              Files and folders shared directly with {user.email}. Permissions and timers are enforced server-side.
+              {mode === "pending"
+                ? `Invitations addressed to ${user.email} that require email verification before opening.`
+                : `Files and folders shared directly with ${user.email}. Permissions and 15-minute View-Only windows are enforced automatically.`}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -252,6 +279,18 @@ export function SharedWithMePage() {
       ) : null}
 
       {/* Pending Email Verification Invitations */}
+      {mode === "pending" && pendingInvitations.length === 0 && !isLoading ? (
+        <Card>
+          <CardContent className="p-6">
+            <EmptyState
+              icon={<MailCheck className="h-5 w-5" />}
+              title="No pending invitations"
+              description="All shared files and folders for your verified email appear in Shared With Me."
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
       {pendingInvitations.length > 0 ? (
         <Card className="border-amber-200 bg-amber-50/40">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
@@ -429,6 +468,7 @@ export function SharedWithMePage() {
       ) : null}
 
       {/* Main Shared with Me List */}
+      {mode !== "pending" ? (
       <Card>
         <CardHeader>
           <CardTitle>Incoming Shares ({items.length})</CardTitle>
@@ -561,6 +601,7 @@ export function SharedWithMePage() {
           )}
         </CardContent>
       </Card>
+      ) : null}
 
       {viewerOpen ? (
         <ProtectedViewer

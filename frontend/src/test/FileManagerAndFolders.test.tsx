@@ -383,7 +383,7 @@ describe("CloudVault Module 4 File Manager & Folders", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
     });
 
     const globalSearch = screen.getByLabelText("Global file search");

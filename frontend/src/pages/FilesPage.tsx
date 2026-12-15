@@ -30,11 +30,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/services/apiClient";
 import {
   fetchUserFiles,
-  fetchWorkerStatus,
   getFileDownloadUrl,
   reprocessFile,
 } from "@/services/fileService";
-import type { FileRecordItem, WorkerStatusResponse } from "@/types/api";
+import type { FileRecordItem } from "@/types/api";
 import type { FileCategory, ViewMode } from "@/types/ui";
 import { cn } from "@/utils/cn";
 import { formatBytes } from "@/utils/format";
@@ -74,7 +73,6 @@ export function FilesPage() {
   const [renameTarget, setRenameTarget] = useState<FileRecordItem | null>(null);
   const [moveTarget, setMoveTarget] = useState<FileRecordItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FileRecordItem | null>(null);
-  const [workerStatus, setWorkerStatus] = useState<WorkerStatusResponse | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
 
   const loadFiles = useCallback(
@@ -117,15 +115,8 @@ export function FilesPage() {
   useEffect(() => {
     const controller = new AbortController();
     void loadFiles(controller.signal);
-    if (accessToken) {
-      fetchWorkerStatus(accessToken, controller.signal)
-        .then((res) => {
-          if (!controller.signal.aborted) setWorkerStatus(res);
-        })
-        .catch(() => undefined);
-    }
     return () => controller.abort();
-  }, [accessToken, loadFiles]);
+  }, [loadFiles]);
 
   useEffect(() => {
     const paramSearch = searchParams.get("search") ?? "";
@@ -201,25 +192,6 @@ export function FilesPage() {
             void reloadProfile();
           }}
         />
-      ) : null}
-
-      {workerStatus ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vault-border bg-white px-4 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-navy-900">Background Pipeline:</span>
-            <Badge variant={workerStatus.celery_worker_online ? "success" : "warning"}>
-              {workerStatus.celery_worker_online
-                ? `Celery Worker Online (${workerStatus.celery_workers.length})`
-                : "Celery Worker Offline"}
-            </Badge>
-            <Badge variant={workerStatus.clamav_reachable ? "success" : "warning"}>
-              {workerStatus.clamav_reachable
-                ? `ClamAV Active (${workerStatus.clamav_mode})`
-                : "ClamAV Scanner Unavailable"}
-            </Badge>
-          </div>
-          <span className="text-[11px] text-vault-muted">{workerStatus.clamav_detail}</span>
-        </div>
       ) : null}
 
       {/* File Toolbar */}

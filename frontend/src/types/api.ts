@@ -119,6 +119,8 @@ export interface FileRecordItem {
   processed_at?: string | null;
   scanned_at?: string | null;
   thumbnail_available?: boolean;
+  is_starred?: boolean;
+  trashed_at?: string | null;
   image_width?: number | null;
   image_height?: number | null;
   sha256_checksum?: string | null;

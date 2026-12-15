@@ -176,9 +176,15 @@ export function ProtectedViewer({
         {/* Viewer Surface */}
         <div className="relative flex-1 overflow-auto bg-porcelain-100 p-4 md:p-6">
           {isLoading ? (
-            <div className="flex min-h-[360px] flex-col items-center justify-center gap-2 text-sm text-vault-muted">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-electric-600 border-t-transparent" />
-              <span>Preparing protected preview...</span>
+            <div className="mx-auto max-w-4xl space-y-4 rounded-xl border border-vault-border bg-white p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div className="h-4 w-48 animate-pulse rounded bg-porcelain-200" />
+                <div className="h-4 w-24 animate-pulse rounded bg-porcelain-200" />
+              </div>
+              <div className="h-[340px] w-full animate-pulse rounded-lg bg-porcelain-200" />
+              <p className="text-center text-xs text-vault-muted">
+                Loading protected preview...
+              </p>
             </div>
           ) : isExpired ? (
             <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-amber-200 bg-white p-8 text-center shadow-sm">

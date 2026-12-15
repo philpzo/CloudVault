@@ -73,6 +73,8 @@ def to_file_response(record: FileRecord) -> FileRecordResponse:
         processed_at=record.processed_at,
         scanned_at=record.scanned_at,
         thumbnail_available=bool(record.thumbnail_object_key),
+        is_starred=bool(getattr(record, "is_starred", False)),
+        trashed_at=getattr(record, "trashed_at", None),
         image_width=record.image_width,
         image_height=record.image_height,
         sha256_checksum=record.sha256_checksum,
@@ -90,7 +92,7 @@ def _recalculate_active_usage_bytes(db: Session, user_id: uuid.UUID) -> int:
                 func.sum(func.coalesce(FileRecord.actual_size_bytes, FileRecord.declared_size_bytes)),
                 0,
             )
-        ).where(FileRecord.owner_id == user_id, FileRecord.status == "active")
+        ).where(FileRecord.owner_id == user_id, FileRecord.status.in_(("active", "trashed")))
     )
     return int(total or 0)
 
@@ -463,16 +465,20 @@ def list_user_files(
     file_type: str | None = None,
     folder_id: uuid.UUID | None = None,
     root_only: bool = False,
+    starred: bool | None = None,
+    trashed: bool = False,
     sort_by: Literal["name", "size", "date"] = "date",
     sort_order: Literal["asc", "desc"] = "desc",
     ip_address: str | None = None,
 ) -> FileListResponse:
-    """Query active files belonging to the authenticated actor with zero-trust checks."""
+    """Query active, starred, or trashed files belonging to actor with zero-trust checks."""
     verify_active_actor(actor)
     conditions = [
         FileRecord.owner_id == actor.id,
-        FileRecord.status.in_(("active", "quarantined")),
+        FileRecord.status == "trashed" if trashed else FileRecord.status.in_(("active", "quarantined")),
     ]
+    if starred is True:
+        conditions.append(FileRecord.is_starred.is_(True))
 
     if folder_id is not None:
         authorize_folder_action(
@@ -759,20 +765,22 @@ def delete_file(
         actor=actor,
         file_id=file_id,
         action=PermissionAction.DELETE,
-        allowed_states=("active", "quarantined"),
+        allowed_states=("active", "quarantined", "trashed"),
         ip_address=ip_address,
     )
 
     storage.delete_object(record.object_key)
     if record.thumbnail_object_key:
         storage.delete_object(record.thumbnail_object_key)
+    if getattr(record, "preview_object_key", None):
+        storage.delete_object(record.preview_object_key)
 
     reclaimed_bytes = record.actual_size_bytes or record.declared_size_bytes
     updated_rows = db.execute(
         update(FileRecord)
         .where(
             FileRecord.id == record.id,
-            FileRecord.status.in_(("active", "quarantined")),
+            FileRecord.status.in_(("active", "quarantined", "trashed")),
         )
         .values(status="deleted")
     ).rowcount
@@ -955,3 +963,95 @@ def open_file_thumbnail_stream(
             detail="Thumbnail object could not be found in private storage.",
         )
     return storage.iter_object_chunks(record.thumbnail_object_key)
+
+
+def set_file_starred(
+    *,
+    db: Session,
+    actor: User,
+    file_id: uuid.UUID,
+    starred: bool,
+    ip_address: str | None = None,
+) -> FileRecordResponse:
+    """Toggle starred state on an owned active file."""
+    record = authorize_file_action(
+        db,
+        actor=actor,
+        file_id=file_id,
+        action=PermissionAction.READ,
+        allowed_states=("active",),
+        ip_address=ip_address,
+    )
+    if record.owner_id != actor.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the file owner can star or unstar this file.",
+        )
+    record.is_starred = starred
+    db.commit()
+    db.refresh(record)
+    return to_file_response(record)
+
+
+def trash_user_file(
+    *,
+    db: Session,
+    actor: User,
+    file_id: uuid.UUID,
+    ip_address: str | None = None,
+) -> FileRecordResponse:
+    """Move an owned active file into Trash without deleting its storage object."""
+    record = authorize_file_action(
+        db,
+        actor=actor,
+        file_id=file_id,
+        action=PermissionAction.DELETE,
+        allowed_states=("active",),
+        ip_address=ip_address,
+    )
+    record.status = "trashed"
+    record.trashed_at = _utc_now()
+    record_security_event(
+        db,
+        user_id=actor.id,
+        file_id=record.id,
+        category="upload",
+        action="file_trashed",
+        outcome="success",
+        detail=f"Moved '{record.original_filename}' to Trash.",
+        ip_address=ip_address,
+    )
+    db.refresh(record)
+    return to_file_response(record)
+
+
+def restore_user_file(
+    *,
+    db: Session,
+    actor: User,
+    file_id: uuid.UUID,
+    ip_address: str | None = None,
+) -> FileRecordResponse:
+    """Restore a trashed file back into the active workspace."""
+    record = authorize_file_action(
+        db,
+        actor=actor,
+        file_id=file_id,
+        action=PermissionAction.DELETE,
+        allowed_states=("trashed",),
+        ip_address=ip_address,
+    )
+    record.status = "active"
+    record.trashed_at = None
+    record_security_event(
+        db,
+        user_id=actor.id,
+        file_id=record.id,
+        category="upload",
+        action="file_restored",
+        outcome="success",
+        detail=f"Restored '{record.original_filename}' from Trash.",
+        ip_address=ip_address,
+    )
+    db.refresh(record)
+    return to_file_response(record)

@@ -2,17 +2,23 @@ import { NavLink } from "react-router-dom";
 import {
   Activity,
   ArrowLeft,
+  Clock,
   FileText,
   FolderKanban,
+  HardDrive,
+  HelpCircle,
   Inbox,
   LayoutDashboard,
   Lock,
-  Share2,
+  MailCheck,
+  Send,
+  Settings,
   ShieldCheck,
+  Star,
+  Trash2,
   X,
 } from "lucide-react";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
-import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
 
 export interface NavItem {
@@ -22,14 +28,41 @@ export interface NavItem {
   end?: boolean;
 }
 
-export const APP_NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", to: "/app", icon: LayoutDashboard, end: true },
-  { label: "Files", to: "/app/files", icon: FileText },
-  { label: "Folders", to: "/app/folders", icon: FolderKanban },
-  { label: "Sharing", to: "/app/sharing", icon: Share2 },
-  { label: "Shared with Me", to: "/app/shared-with-me", icon: Inbox },
-  { label: "Activity", to: "/app/activity", icon: Activity },
-  { label: "Security", to: "/app/security", icon: ShieldCheck },
+export interface NavGroup {
+  heading: string;
+  items: NavItem[];
+}
+
+export const APP_NAV_GROUPS: NavGroup[] = [
+  {
+    heading: "Workspace",
+    items: [
+      { label: "Overview", to: "/app", icon: LayoutDashboard, end: true },
+      { label: "My Files", to: "/app/files", icon: FileText },
+      { label: "My Folders", to: "/app/folders", icon: FolderKanban },
+      { label: "Recent Files", to: "/app/recent", icon: Clock },
+      { label: "Starred", to: "/app/starred", icon: Star },
+    ],
+  },
+  {
+    heading: "Sharing",
+    items: [
+      { label: "Shared With Me", to: "/app/shared-with-me", icon: Inbox },
+      { label: "Shared By Me", to: "/app/sharing", icon: Send },
+      { label: "Pending Invitations", to: "/app/pending-invitations", icon: MailCheck },
+    ],
+  },
+  {
+    heading: "Storage & Account",
+    items: [
+      { label: "Trash", to: "/app/trash", icon: Trash2 },
+      { label: "Storage Overview", to: "/app/storage", icon: HardDrive },
+      { label: "Account Settings", to: "/app/settings", icon: Settings },
+      { label: "Security & Privacy", to: "/app/security", icon: ShieldCheck },
+      { label: "Activity Log", to: "/app/activity", icon: Activity },
+      { label: "Help & Support", to: "/app/help", icon: HelpCircle },
+    ],
+  },
 ];
 
 interface SidebarProps {
@@ -39,8 +72,8 @@ interface SidebarProps {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="flex h-full flex-col bg-navy-900 text-slate-200">
-      <div className="flex h-16 items-center justify-between border-b border-navy-800 px-5">
+    <div className="flex h-full flex-col bg-philpzo-charcoal text-slate-200">
+      <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
         <NavLink to="/" onClick={onNavigate} className="focus:outline-none">
           <CloudVaultLogo size="sm" inverted showTagline />
         </NavLink>
@@ -48,66 +81,60 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           type="button"
           onClick={onNavigate}
           aria-label="Close navigation menu"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-navy-800 hover:text-white lg:hidden"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="px-4 pt-5 pb-2">
-        <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Vault Workspace
-        </p>
-      </div>
-
-      <nav aria-label="Workspace navigation" className="flex-1 space-y-1 px-3">
-        {APP_NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-electric-500 text-white shadow-subtle"
-                    : "text-slate-300 hover:bg-navy-800 hover:text-white",
-                )
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
+      <nav aria-label="Workspace navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {APP_NAV_GROUPS.map((group) => (
+          <div key={group.heading} className="space-y-1">
+            <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-philpzo-gold/80">
+              {group.heading}
+            </p>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+                      isActive
+                        ? "bg-philpzo-burgundy text-white shadow-subtle"
+                        : "text-slate-300 hover:bg-white/10 hover:text-white",
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      <div className="m-3 rounded-xl border border-navy-700/80 bg-navy-800/70 p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white">
-            <Lock className="h-3.5 w-3.5 text-electric-100" />
-            Zero-Trust Shell
-          </span>
-          <Badge variant="navy" className="border-navy-600 bg-navy-900 text-[10px]">
-            v1.0.0
-          </Badge>
+      <div className="border-t border-white/10 p-4 space-y-2.5">
+        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-[11px]">
+          <div className="flex items-center gap-1.5 font-semibold text-philpzo-gold">
+            <Lock className="h-3.5 w-3.5" />
+            <span>Private Cloud Vault</span>
+          </div>
+          <p className="mt-0.5 text-slate-300/80">A product by PHILPZO</p>
         </div>
-        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-          Zero-trust vault, MinIO private bucket, revocable shares, audit analytics, and Celery jobs.
-        </p>
-      </div>
 
-      <div className="border-t border-navy-800 p-3">
         <NavLink
           to="/"
           onClick={onNavigate}
-          className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-navy-800 hover:text-white"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Landing Page</span>
+          <span>Back to Home</span>
         </NavLink>
       </div>
     </div>
@@ -117,7 +144,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
   return (
     <>
-      <aside className="hidden w-64 shrink-0 border-r border-navy-800 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-white/10 lg:block">
         <SidebarContent />
       </aside>
 

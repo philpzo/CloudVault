@@ -20,6 +20,8 @@ export interface FetchFilesParams {
   file_type?: string;
   folder_id?: string | null;
   root_only?: boolean;
+  starred?: boolean;
+  trashed?: boolean;
   sort_by?: "name" | "size" | "date";
   sort_order?: "asc" | "desc";
 }
@@ -83,7 +85,7 @@ export function uploadFileToPresignedUrl(
 
     xhr.onerror = () => {
       options.signal?.removeEventListener("abort", handleAbort);
-      reject(new Error("Network error while uploading directly to MinIO storage."));
+      reject(new Error("Network error while uploading directly to private cloud storage."));
     };
 
     xhr.onabort = () => {
@@ -133,6 +135,8 @@ export async function fetchUserFiles(
   if (params.file_type && params.file_type !== "all") query.set("file_type", params.file_type);
   if (params.folder_id) query.set("folder_id", params.folder_id);
   if (params.root_only) query.set("root_only", "true");
+  if (params.starred) query.set("starred", "true");
+  if (params.trashed) query.set("trashed", "true");
   if (params.sort_by) query.set("sort_by", params.sort_by);
   if (params.sort_order) query.set("sort_order", params.sort_order);
 
@@ -222,6 +226,38 @@ export async function runWorkspaceMaintenance(
   accessToken: string,
 ): Promise<MaintenanceRunResponse> {
   return apiRequest<MaintenanceRunResponse>("/jobs/maintenance/run", {
+    method: "POST",
+    accessToken,
+  });
+}
+
+export async function toggleFileStar(
+  accessToken: string,
+  fileId: string,
+  starred: boolean,
+): Promise<FileRecordItem> {
+  return apiRequest<FileRecordItem>(`/files/${fileId}/star`, {
+    method: "POST",
+    body: { starred },
+    accessToken,
+  });
+}
+
+export async function moveFileToTrash(
+  accessToken: string,
+  fileId: string,
+): Promise<FileRecordItem> {
+  return apiRequest<FileRecordItem>(`/files/${fileId}/trash`, {
+    method: "POST",
+    accessToken,
+  });
+}
+
+export async function restoreTrashedFile(
+  accessToken: string,
+  fileId: string,
+): Promise<FileRecordItem> {
+  return apiRequest<FileRecordItem>(`/files/${fileId}/restore`, {
     method: "POST",
     accessToken,
   });

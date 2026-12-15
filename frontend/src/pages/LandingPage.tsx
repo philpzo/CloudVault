@@ -1,133 +1,153 @@
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Activity,
   ArrowRight,
-  BarChart3,
   CheckCircle2,
-  Database,
-  FileLock2,
+  Clock,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  FileText,
+  FolderLock,
   FolderTree,
-  HardDrive,
+  Image,
   KeyRound,
   Link2Off,
+  Lock,
+  Presentation,
   Search,
-  Server,
   Shield,
-  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  UploadCloud,
+  Users,
+  Video,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
-import type { HealthConnectionState } from "@/types/api";
 
-interface MarketingContext {
-  healthState: HealthConnectionState;
-  refreshHealth: () => void;
-}
-
-const FEATURES = [
+const STORAGE_FEATURES = [
   {
-    icon: FileLock2,
-    title: "Private Encrypted Storage",
+    icon: UploadCloud,
+    title: "Fast Private Uploads",
     description:
-      "Objects are stored in a strictly private S3-compatible bucket with zero anonymous access and future envelope encryption.",
+      "Drag and drop documents, photos, decks, and archives directly into your encrypted workspace with instant quota tracking.",
   },
   {
     icon: FolderTree,
-    title: "Structured Folder Hierarchies",
+    title: "Structured Folder Organization",
     description:
-      "Organize workspaces into clear directory trees with granular ownership and policy boundaries per folder.",
+      "Build nested folder trees with crisp breadcrumbs, one-click star bookmarks, Trash recovery, and safe move controls.",
   },
   {
     icon: Search,
-    title: "Fast Metadata Search",
+    title: "Instant File Discovery",
     description:
-      "Filter across documents, media, archives, and configuration artifacts using indexed PostgreSQL metadata.",
+      "Search across names, file types, starred items, and recent uploads so critical client assets are never buried.",
+  },
+  {
+    icon: Users,
+    title: "Recipient-Verified Sharing",
+    description:
+      "Invite collaborators by email so shared files and folders land automatically in their Shared With Me workspace.",
   },
   {
     icon: Link2Off,
-    title: "Expiring & Revocable Links",
+    title: "Immediate Revocation",
     description:
-      "Issue time-bounded share tokens with read or download scopes and revoke compromised links immediately.",
+      "Revoke access for any shared file or folder in a single click—blocked everywhere on the very next request.",
   },
   {
-    icon: Activity,
-    title: "Verifiable Audit Timeline",
+    icon: FolderLock,
+    title: "Protected In-App Viewer",
     description:
-      "Track uploads, access events, share issuances, and security changes with request-correlated telemetry.",
-  },
-  {
-    icon: BarChart3,
-    title: "Storage & Quota Analytics",
-    description:
-      "Monitor vault utilization across file categories, active share footprints, and regional storage readiness.",
+      "Preview images, PDFs, Office files, and videos inside CloudVault with dynamic recipient watermarks and view timers.",
   },
 ] as const;
 
-const SECURITY_PILLARS = [
+const STEPS = [
   {
-    icon: Shield,
-    title: "Zero-Trust Authorization",
-    detail:
-      "Every file operation, folder lookup, and share resolution is verified explicitly rather than trusting network location.",
+    step: "01",
+    title: "Create Your Private Vault",
+    description:
+      "Sign up with your email or Google account. Your storage quota and personal folders are isolated to your verified identity.",
   },
   {
-    icon: KeyRound,
-    title: "Private Bucket Isolation",
-    detail:
-      "Local MinIO provisioning enforces anonymous access = none on cloudvault-private from initial bootstrap.",
+    step: "02",
+    title: "Upload & Organize",
+    description:
+      "Drop files into folders, star priorities, and monitor storage usage by category from a clear workspace.",
   },
   {
-    icon: ShieldAlert,
-    title: "Cryptographic Key Roadmap",
-    detail:
-      "Designed with an adapter boundary so local development transitions cleanly to AWS S3 and AWS KMS in later modules.",
+    step: "03",
+    title: "Choose Permission Mode",
+    description:
+      "Select View Only (15-minute protected window on first open) or View & Download for authorized recipients.",
   },
+  {
+    step: "04",
+    title: "Stay in Complete Control",
+    description:
+      "Track access events, manage active shares, and revoke any recipient link immediately whenever work wraps up.",
+  },
+] as const;
+
+const PREVIEW_FORMATS = [
+  { icon: Image, label: "Images", formats: "PNG, JPEG, WebP (Watermarked)" },
+  { icon: FileText, label: "PDF & Text", formats: "PDF, TXT, CSV, JSON, MD" },
+  { icon: FileText, label: "Word Docs", formats: "DOCX Clean Reader" },
+  { icon: FileSpreadsheet, label: "Spreadsheets", formats: "XLSX Table Preview" },
+  { icon: Presentation, label: "Presentations", formats: "PPTX Slide Outline" },
+  { icon: Video, label: "Video Clips", formats: "MP4 & WebM Inline Player" },
 ] as const;
 
 export function LandingPage() {
-  const context = useOutletContext<MarketingContext | undefined>();
-  const healthState = context?.healthState ?? "checking";
   const { isAuthenticated } = useAuth();
 
   return (
-    <div>
-      {/* Hero Section */}
-      <section className="border-b border-vault-border bg-white">
+    <div className="bg-white text-vault-ink">
+      {/* 1. Hero Section */}
+      <section className="border-b border-vault-border bg-gradient-to-b from-philpzo-ivory-light/70 via-white to-white">
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-12 lg:items-center lg:px-8">
           <div className="lg:col-span-7">
-            <Badge variant="accent" className="mb-4">
-              Local Release v1.0 • Zero-Trust Private Cloud Vault
-            </Badge>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-philpzo-burgundy/20 bg-philpzo-ivory-light px-3.5 py-1 text-xs font-semibold text-philpzo-burgundy">
+              <Sparkles className="h-3.5 w-3.5 text-philpzo-gold" />
+              CloudVault — A product by PHILPZO
+            </div>
 
-            <h1 className="text-3xl font-bold tracking-tight text-navy-900 sm:text-4xl lg:text-[2.65rem] lg:leading-[1.15]">
-              CloudVault — A Serverless, Zero-Trust Cloud File Storage and Sharing System
+            <h1 className="text-3xl font-bold tracking-tight text-navy-900 sm:text-5xl sm:leading-[1.12]">
+              CloudVault — Secure Cloud Storage &amp; Controlled File Sharing
             </h1>
 
-            <p className="mt-4 text-lg font-medium text-electric-600">
-              Your Files. Your Control. Your Secure Cloud.
-            </p>
-
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-vault-body">
-              A full-stack cloud storage platform engineered for private object isolation,
-              expiring and revocable sharing links, verifiable audit trails, and seamless
-              local-to-AWS serverless parity.
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-vault-body sm:text-lg">
+              Store private documents in isolated cloud storage and share files or folders with verified recipients—using{" "}
+              <span className="font-semibold text-navy-900">View &amp; Download</span> or{" "}
+              <span className="font-semibold text-philpzo-burgundy">15-minute View Only</span>{" "}
+              protected sessions you can revoke anytime.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               {isAuthenticated ? (
                 <Link to="/app">
-                  <Button size="lg" variant="primary">
-                    Open Workspace
+                  <Button
+                    size="lg"
+                    variant="primary"
+                    className="bg-philpzo-burgundy text-white hover:bg-philpzo-burgundy-dark"
+                  >
+                    Open Your Workspace
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
               ) : (
                 <>
                   <Link to="/register">
-                    <Button size="lg" variant="primary">
-                      Create Account
+                    <Button
+                      size="lg"
+                      variant="primary"
+                      className="bg-philpzo-burgundy text-white hover:bg-philpzo-burgundy-dark"
+                    >
+                      Get Started Free
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </Link>
@@ -138,130 +158,107 @@ export function LandingPage() {
                   </Link>
                 </>
               )}
-              <a href="#architecture">
-                <Button size="lg" variant="ghost">
-                  Inspect Architecture
-                </Button>
-              </a>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-vault-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-electric-600" />
-                React + TypeScript + Tailwind
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-electric-600" />
-                FastAPI + SQLAlchemy Core
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-electric-600" />
-                PostgreSQL • MinIO • Redis
-              </span>
+            <div className="mt-8 grid grid-cols-1 gap-3 text-xs text-vault-body sm:grid-cols-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-philpzo-burgundy" />
+                <span>Private access by default</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-philpzo-burgundy" />
+                <span>Independent 15-min View Only</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-philpzo-burgundy" />
+                <span>Instant link revocation</span>
+              </div>
             </div>
           </div>
 
-          {/* Right Architecture Telemetry Summary Panel */}
+          {/* Interactive Product Preview Illustration */}
           <div className="lg:col-span-5">
-            <Card className="overflow-hidden border-vault-border bg-porcelain-50">
-              <div className="flex items-center justify-between border-b border-vault-border bg-navy-900 px-5 py-3.5 text-white">
-                <div>
-                  <p className="text-xs font-semibold tracking-wide">
-                    Live System Topology
-                  </p>
-                  <p className="text-[11px] text-slate-300">
-                    Zero-Trust API, Storage &amp; Worker Stack
-                  </p>
+            <div className="overflow-hidden rounded-2xl border border-vault-border bg-white shadow-elevated">
+              <div className="flex items-center justify-between border-b border-vault-border bg-philpzo-charcoal px-5 py-3.5 text-white">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-philpzo-gold" />
+                  <span className="text-xs font-semibold tracking-wide">
+                    Protected Share Controls
+                  </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-navy-800 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      healthState === "online"
-                        ? "bg-emerald-400"
-                        : healthState === "checking"
-                          ? "bg-electric-500 animate-pulse"
-                          : "bg-amber-400"
-                    }`}
-                  />
-                  {healthState === "online"
-                    ? "Backend Online"
-                    : healthState === "checking"
-                      ? "Checking API"
-                      : "Backend Offline"}
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-philpzo-ivory">
+                  Verified Access
                 </span>
               </div>
 
-              <CardContent className="space-y-3 p-5">
-                <div className="rounded-lg border border-vault-border bg-white p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-navy-900">
-                      FastAPI Health Endpoint
-                    </span>
-                    <code className="rounded bg-porcelain-100 px-1.5 py-0.5 font-mono text-[11px] text-electric-700">
-                      GET /api/v1/health
-                    </code>
+              <div className="space-y-4 p-5">
+                <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-philpzo-burgundy text-white">
+                        <FileText className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-navy-900">Q4-Client-Brief.pdf</p>
+                        <p className="text-xs text-vault-muted">Shared with client@company.com</p>
+                      </div>
+                    </div>
+                    <Badge variant="warning">View Only</Badge>
                   </div>
-                  <p className="mt-1.5 text-xs text-vault-muted">
-                    CORS-enabled API v1 foundation with structured JSON logging and Swagger docs.
+                  <div className="mt-3 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Clock className="h-3.5 w-3.5" />
+                      15:00 window starts on first open
+                    </span>
+                    <span className="font-semibold">No Download</span>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-vault-border bg-white p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-electric-50 text-electric-600">
+                        <FolderTree className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-navy-900">Design-Deliverables</p>
+                        <p className="text-xs text-vault-muted">Folder share · Verified team member</p>
+                      </div>
+                    </div>
+                    <Badge variant="accent">View &amp; Download</Badge>
+                  </div>
+                  <p className="mt-2.5 text-xs text-vault-muted">
+                    Stays accessible in Shared With Me until revoked by the owner.
                   </p>
                 </div>
-
-                <div className="grid grid-cols-3 gap-2.5">
-                  <div className="rounded-lg border border-vault-border bg-white p-3">
-                    <Database className="h-4 w-4 text-navy-800" />
-                    <p className="mt-2 text-xs font-semibold text-navy-900">PostgreSQL</p>
-                    <p className="text-[11px] text-vault-muted">Metadata &amp; Audit</p>
-                  </div>
-                  <div className="rounded-lg border border-vault-border bg-white p-3">
-                    <HardDrive className="h-4 w-4 text-electric-600" />
-                    <p className="mt-2 text-xs font-semibold text-navy-900">S3 Storage</p>
-                    <p className="text-[11px] text-vault-muted">Private Bucket</p>
-                  </div>
-                  <div className="rounded-lg border border-vault-border bg-white p-3">
-                    <Server className="h-4 w-4 text-indigo-600" />
-                    <p className="mt-2 text-xs font-semibold text-navy-900">Celery &amp; Redis</p>
-                    <p className="text-[11px] text-vault-muted">Async Workers</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-lg border border-vault-border bg-white px-3.5 py-2.5 text-xs">
-                  <span className="text-vault-muted">Interactive Shell Pages</span>
-                  <Link
-                    to="/app"
-                    className="font-semibold text-electric-600 hover:text-electric-700"
-                  >
-                    6 Workspace Views →
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Feature Overview */}
-      <section id="features" className="bg-porcelain-50 py-16 md:py-20">
+      {/* 2 & 3. Product Introduction + File Storage & Sharing Features */}
+      <section id="features" className="border-b border-vault-border py-16 md:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-electric-600">
-              Platform Capabilities
+            <p className="text-xs font-semibold uppercase tracking-wider text-philpzo-burgundy">
+              Why CloudVault
             </p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
-              Built for controlled cloud storage from day one
+              Private file management designed around real ownership
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-vault-body sm:text-base">
-              Built with deny-by-default authorization, private S3-compatible object isolation,
-              background processing, and modular cloud adapters.
+              Unlike public drive links that keep circulating after a project ends, CloudVault checks recipient identity, permission scope, and active status on every single open and download.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((feature) => {
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {STORAGE_FEATURES.map((feature) => {
               const Icon = feature.icon;
               return (
-                <Card key={feature.title} className="transition-colors hover:border-slate-300">
+                <Card key={feature.title} className="transition-shadow hover:shadow-card">
                   <CardContent className="p-6">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-vault-border bg-porcelain-100 text-navy-900">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-philpzo-burgundy/15 bg-philpzo-ivory-light text-philpzo-burgundy">
                       <Icon className="h-5 w-5" />
                     </div>
                     <h3 className="mt-4 text-base font-semibold text-navy-900">
@@ -278,79 +275,191 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Security Highlights */}
-      <section id="security" className="border-y border-vault-border bg-navy-900 py-16 text-white md:py-20">
+      {/* 5. View Only vs View & Download Comparison */}
+      <section id="sharing-modes" className="border-b border-vault-border bg-porcelain-50 py-16 md:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-5">
-              <Badge variant="navy" className="border-navy-700 bg-navy-800 text-electric-100">
-                Zero-Trust Security Model
-              </Badge>
-              <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-                Private by default, verifiable by design
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-                CloudVault avoids implicit trust. Object storage buckets have no public access,
-                configuration separates secrets from source code, and every API request receives a
-                traceable correlation ID.
-              </p>
-              <div className="mt-6">
-                <Link to="/app/security">
-                  <Button variant="accent" size="md">
-                    Inspect Security Shell
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-philpzo-burgundy">
+              Flexible Sharing Permissions
+            </p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
+              Two crystal-clear ways to share files and folders
+            </h2>
+            <p className="mt-3 text-sm text-vault-body sm:text-base">
+              Choose the right balance between convenient collaboration and time-limited document confidentiality.
+            </p>
+          </div>
 
-            <div className="grid gap-4 lg:col-span-7">
-              {SECURITY_PILLARS.map((pillar) => {
-                const Icon = pillar.icon;
-                return (
-                  <div
-                    key={pillar.title}
-                    className="flex gap-4 rounded-xl border border-navy-700 bg-navy-800/70 p-5"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-electric-100 border border-navy-700">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-white">{pillar.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-300">
-                        {pillar.detail}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <Card className="border-2 border-philpzo-burgundy/20 bg-white">
+              <CardContent className="p-7">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-2 text-base font-bold text-navy-900">
+                    <Lock className="h-5 w-5 text-philpzo-burgundy" />
+                    View Only (15-Minute Session)
+                  </span>
+                  <Badge variant="warning">Protected</Badge>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-vault-body">
+                  Built for sensitive proposals, drafts, and private images that should be inspected without granting local file copies.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm text-navy-900">
+                  <li className="flex items-start gap-2">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-philpzo-burgundy" />
+                    <span>15-minute timer begins only when each recipient first opens the file.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Eye className="mt-0.5 h-4 w-4 shrink-0 text-philpzo-burgundy" />
+                    <span>Watermarked with the viewer&apos;s verified email and timestamp inside the viewer.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Link2Off className="mt-0.5 h-4 w-4 shrink-0 text-philpzo-burgundy" />
+                    <span>Downloads are blocked server-side and sessions cannot be reused after expiry.</span>
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="border-vault-border bg-white">
+              <CardContent className="p-7">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-2 text-base font-bold text-navy-900">
+                    <Download className="h-5 w-5 text-electric-600" />
+                    View &amp; Download
+                  </span>
+                  <Badge variant="accent">Collaborative</Badge>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-vault-body">
+                  Designed for approved deliverables, client assets, and ongoing folder handoffs where recipients need original files.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm text-navy-900">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-electric-600" />
+                    <span>Preserves original file bytes, formatting, and integrity on download.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-electric-600" />
+                    <span>Appears automatically in the verified recipient&apos;s Shared With Me page.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Shield className="mt-0.5 h-4 w-4 shrink-0 text-electric-600" />
+                    <span>Stays active until you revoke it, with optional expiration if needed.</span>
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </section>
 
-      {/* Local-First Architecture Summary */}
-      <section id="architecture" className="bg-white py-16 md:py-20">
+      {/* 6 & 7. Privacy Benefits + How It Works */}
+      <section id="how-it-works" className="border-b border-vault-border py-16 md:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-vault-border bg-porcelain-50 p-6 sm:p-10">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <p className="text-xs font-semibold uppercase tracking-wider text-electric-600">
-                  Local-First Engineering
-                </p>
-                <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900">
-                  Ready for local development before AWS deployment
-                </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-vault-body">
-                  PostgreSQL, S3-compatible object storage, and Redis/Celery run locally inside
-                  Docker Compose with persistent volumes and health checks, alongside AWS S3,
-                  KMS, Cognito, and SQS adapters for serverless cloud deployment.
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-wider text-philpzo-burgundy">
+              Simple Workflow
+            </p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
+              How CloudVault works in four clear steps
+            </h2>
+          </div>
+
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((item) => (
+              <div
+                key={item.step}
+                className="rounded-xl border border-vault-border bg-white p-5 shadow-subtle"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-philpzo-burgundy text-xs font-bold text-philpzo-gold">
+                  {item.step}
+                </span>
+                <h3 className="mt-4 text-sm font-semibold text-navy-900">{item.title}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-vault-muted">
+                  {item.description}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
-                <Link to="/app">
-                  <Button variant="primary" size="lg">
-                    Launch App Shell
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Supported Previews */}
+      <section id="previews" className="border-b border-vault-border bg-porcelain-50 py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-philpzo-burgundy">
+                Built-In Reader
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-navy-900">
+                Supported in-browser protected previews
+              </h2>
+            </div>
+            <p className="max-w-md text-xs leading-relaxed text-vault-muted">
+              Recipients inspect documents safely inside CloudVault without downloading unverified copies first.
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PREVIEW_FORMATS.map((fmt) => {
+              const Icon = fmt.icon;
+              return (
+                <div
+                  key={fmt.label}
+                  className="flex items-center gap-3.5 rounded-xl border border-vault-border bg-white p-4"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-philpzo-ivory-light text-philpzo-burgundy">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-navy-900">{fmt.label}</p>
+                    <p className="text-xs text-vault-muted">{fmt.formats}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. About PHILPZO Section */}
+      <section id="about-philpzo" className="bg-white py-16 md:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="overflow-hidden rounded-2xl border border-philpzo-burgundy/20 bg-philpzo-charcoal text-white shadow-elevated">
+            <div className="grid gap-8 p-8 md:p-12 lg:grid-cols-12 lg:items-center">
+              <div className="lg:col-span-8">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-philpzo-gold">
+                  THINK BEYOND. CREATE BEYOND.
+                </p>
+                <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                  About PHILPZO
+                </h2>
+                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-philpzo-ivory/90 sm:text-base">
+                  CloudVault is designed, built, and owned by{" "}
+                  <span className="font-semibold text-white">PHILPZO</span>, a premium technology
+                  and software solutions company founded by{" "}
+                  <span className="font-semibold text-philpzo-gold">Sujan S</span>. Every system
+                  we engineer puts privacy, reliability, and intuitive craftsmanship ahead of complexity.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-philpzo-ivory/80">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                    <KeyRound className="h-3.5 w-3.5 text-philpzo-gold" />
+                    Proprietor: Sujan S
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                    <ShieldCheck className="h-3.5 w-3.5 text-philpzo-gold" />
+                    Zero-Trust Product Engineering
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 lg:col-span-4 lg:items-end">
+                <Link to={isAuthenticated ? "/app" : "/register"} className="w-full sm:w-auto">
+                  <Button
+                    size="lg"
+                    className="w-full bg-philpzo-gold font-semibold text-philpzo-charcoal hover:bg-philpzo-gold/90 sm:w-auto"
+                  >
+                    {isAuthenticated ? "Enter CloudVault" : "Start Using CloudVault"}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>

@@ -23,6 +23,7 @@ from app.schemas.files import (
     FileListResponse,
     FileRecordResponse,
     ReconcileStorageResponse,
+    StarFileRequest,
     UpdateFileRequest,
     UploadUrlRequest,
     UploadUrlResponse,
@@ -58,12 +59,14 @@ async def get_files(
     file_type: str | None = Query(default=None, max_length=32),
     folder_id: uuid.UUID | None = Query(default=None),
     root_only: bool = Query(default=False),
+    starred: bool | None = Query(default=None),
+    trashed: bool = Query(default=False),
     sort_by: Literal["name", "size", "date"] = Query(default="date"),
     sort_order: Literal["asc", "desc"] = Query(default="desc"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> FileListResponse:
-    """Return active uploaded files owned by the current user."""
+    """Return active, starred, or trashed uploaded files owned by the current user."""
     client_ip = request.client.host if request.client else None
     return list_user_files(
         db=db,
@@ -74,6 +77,8 @@ async def get_files(
         file_type=file_type,
         folder_id=folder_id,
         root_only=root_only,
+        starred=starred,
+        trashed=trashed,
         sort_by=sort_by,
         sort_order=sort_order,
         ip_address=client_ip,
@@ -318,6 +323,77 @@ async def remove_file(
         file_id=record.id,
         status=record.status,
         message="File deleted successfully.",
+    )
+
+
+@router.post(
+    "/{file_id}/star",
+    response_model=FileRecordResponse,
+    summary="Star or unstar an active file",
+)
+async def toggle_star_file(
+    file_id: uuid.UUID,
+    payload: StarFileRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FileRecordResponse:
+    """Persist starred flag for fast retrieval in Starred view."""
+    from app.services.file_service import set_file_starred
+
+    client_ip = request.client.host if request.client else None
+    return set_file_starred(
+        db=db,
+        actor=current_user,
+        file_id=file_id,
+        starred=payload.starred,
+        ip_address=client_ip,
+    )
+
+
+@router.post(
+    "/{file_id}/trash",
+    response_model=FileRecordResponse,
+    summary="Move an active file to Trash",
+)
+async def move_file_to_trash(
+    file_id: uuid.UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FileRecordResponse:
+    """Soft-delete file into Trash so user can restore or permanently remove it."""
+    from app.services.file_service import trash_user_file
+
+    client_ip = request.client.host if request.client else None
+    return trash_user_file(
+        db=db,
+        actor=current_user,
+        file_id=file_id,
+        ip_address=client_ip,
+    )
+
+
+@router.post(
+    "/{file_id}/restore",
+    response_model=FileRecordResponse,
+    summary="Restore a file from Trash",
+)
+async def restore_file_from_trash(
+    file_id: uuid.UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FileRecordResponse:
+    """Restore a trashed file back to active workspace."""
+    from app.services.file_service import restore_user_file
+
+    client_ip = request.client.host if request.client else None
+    return restore_user_file(
+        db=db,
+        actor=current_user,
+        file_id=file_id,
+        ip_address=client_ip,
     )
 
 

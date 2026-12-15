@@ -169,8 +169,7 @@ describe("CloudVault Module 8 Background Processing & Malware Scan Status UI", (
     await waitFor(() => {
       expect(screen.getByText("invoice.pdf")).toBeInTheDocument();
     });
-    expect(screen.getByText("Celery Worker Offline")).toBeInTheDocument();
-    expect(screen.getByText("ClamAV Scanner Unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("Celery Worker Offline")).not.toBeInTheDocument();
     expect(screen.getByText(/Processing Failed/i)).toBeInTheDocument();
     expect(screen.getByText(/Quarantined \(Infected\)/i)).toBeInTheDocument();
     expect(

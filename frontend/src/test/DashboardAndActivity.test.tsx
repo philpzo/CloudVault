@@ -142,10 +142,9 @@ describe("CloudVault Module 7 Dashboard Analytics & Activity Audit Log", () => {
     await waitFor(() => {
       expect(screen.getByText(/4 files · 2 folders/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/3 active/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 Alerts/i)).toBeInTheDocument();
+    expect(screen.getByText(/3 shared links/i)).toBeInTheDocument();
+    expect(screen.getByText("Private Vault")).toBeInTheDocument();
     expect(screen.getByText("security-audit.pdf")).toBeInTheDocument();
-    expect(screen.getByText("file_uploaded")).toBeInTheDocument();
   });
 
   it("filters and paginates audit events on ActivityPage", async () => {
@@ -323,8 +322,9 @@ describe("CloudVault Module 7 Dashboard Analytics & Activity Audit Log", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/DB: checking/i)).toBeInTheDocument();
+      expect(screen.getByText(/Storage Used/i)).toBeInTheDocument();
     });
+    expect(screen.queryByText(/DB: checking/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/DB: connected/i)).not.toBeInTheDocument();
   });
 });

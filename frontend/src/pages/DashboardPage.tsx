@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
-  Activity,
   ArrowUpRight,
   FileText,
   FolderPlus,
   HardDrive,
+  Inbox,
   Link2,
-  ShieldAlert,
   ShieldCheck,
   Upload,
 } from "lucide-react";
@@ -37,16 +36,15 @@ import type {
 import { formatBytes } from "@/utils/format";
 
 const CATEGORY_META: Record<string, { label: string; barClass: string }> = {
-  documents: { label: "Documents", barClass: "bg-navy-900" },
+  documents: { label: "Documents", barClass: "bg-philpzo-burgundy" },
   images: { label: "Images", barClass: "bg-electric-500" },
-  archives: { label: "Archives", barClass: "bg-indigo-500" },
+  archives: { label: "Archives", barClass: "bg-philpzo-gold" },
   code: { label: "Code & Config", barClass: "bg-emerald-500" },
 };
 
 export function DashboardPage() {
   const { accessToken } = useAuth();
-  const { user, healthState, healthData, dbHealth, refreshHealth } =
-    useOutletContext<AppShellContext>();
+  const { user } = useOutletContext<AppShellContext>();
 
   const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
   const [storage, setStorage] = useState<DashboardStorageResponse | null>(null);
@@ -74,7 +72,7 @@ export function DashboardPage() {
       .catch((err) => {
         if (controller.signal.aborted) return;
         setLoadError(
-          err instanceof Error ? err.message : "Failed to load dashboard analytics.",
+          err instanceof Error ? err.message : "Failed to load workspace overview.",
         );
       })
       .finally(() => {
@@ -111,8 +109,6 @@ export function DashboardPage() {
     { category: "code", file_count: 0, total_bytes: 0 },
   ];
 
-  const securityAlerts = summary?.security_alerts_count ?? 0;
-
   return (
     <div className="space-y-6">
       {loadError ? (
@@ -121,40 +117,22 @@ export function DashboardPage() {
         </div>
       ) : null}
 
-      {/* Top KPI Cards */}
+      {/* Top KPI Cards — Customer Workspace Summary */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-vault-muted">Backend API Status</span>
-              <Badge variant={healthState === "online" ? "success" : "warning"}>
-                {healthState === "online"
-                  ? "Live"
-                  : healthState === "checking"
-                    ? "Checking"
-                    : "Offline"}
-              </Badge>
+              <span className="text-xs font-medium text-vault-muted">Storage Used</span>
+              <Badge variant="accent">{usedPercent}%</Badge>
             </div>
             <p className="mt-3 text-xl font-bold text-navy-900">
-              {healthState === "online"
-                ? healthData?.status ?? "healthy"
-                : healthState === "checking"
-                  ? "Checking..."
-                  : "Unreachable"}
+              {formatBytes(usedBytes)}
             </p>
             <div className="mt-2 flex items-center justify-between text-xs text-vault-muted">
-              <span>
-                DB:{" "}
-                {dbHealth?.database ??
-                  (healthState === "online" ? "checking" : "unreachable")}
-              </span>
-              <button
-                type="button"
-                onClick={() => void refreshHealth()}
-                className="font-semibold text-electric-600 hover:underline"
-              >
-                Refresh
-              </button>
+              <span>{formatBytes(availableBytes)} available</span>
+              <Link to="/app/storage" className="font-semibold text-philpzo-burgundy hover:underline">
+                Details
+              </Link>
             </div>
           </CardContent>
         </Card>
@@ -164,14 +142,14 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-vault-muted">Files &amp; Folders</span>
               <Badge variant={(summary?.total_files ?? 0) > 0 ? "accent" : "neutral"}>
-                {(summary?.total_files ?? 0) > 0 ? "Indexed" : "Empty"}
+                {(summary?.total_files ?? 0) > 0 ? "Organized" : "Empty"}
               </Badge>
             </div>
             <p className="mt-3 text-xl font-bold text-navy-900">
               {summary?.total_files ?? 0} files · {summary?.total_folders ?? 0} folders
             </p>
             <p className="mt-2 text-xs text-vault-muted">
-              7d activity: {summary?.recent_uploads_count ?? 0} uploads ·{" "}
+              Last 7 days: {summary?.recent_uploads_count ?? 0} uploads ·{" "}
               {summary?.recent_downloads_count ?? 0} downloads
             </p>
           </CardContent>
@@ -180,13 +158,13 @@ export function DashboardPage() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-vault-muted">Share Links</span>
+              <span className="text-xs font-medium text-vault-muted">Active Shares</span>
               <Badge variant={(summary?.active_shares ?? 0) > 0 ? "success" : "neutral"}>
                 {(summary?.active_shares ?? 0) > 0 ? "Active" : "None"}
               </Badge>
             </div>
             <p className="mt-3 text-xl font-bold text-navy-900">
-              {summary?.active_shares ?? 0} active
+              {summary?.active_shares ?? 0} shared links
             </p>
             <p className="mt-2 text-xs text-vault-muted">
               {summary?.expired_shares ?? 0} expired · {summary?.revoked_shares ?? 0} revoked
@@ -197,34 +175,30 @@ export function DashboardPage() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-vault-muted">Security Audit (7d)</span>
-              <Badge variant={securityAlerts > 0 ? "warning" : "success"}>
-                {securityAlerts > 0 ? `${securityAlerts} Alerts` : "Clean"}
+              <span className="text-xs font-medium text-vault-muted">Privacy Posture</span>
+              <Badge variant={user.email_verified ? "success" : "warning"}>
+                {user.email_verified ? "Verified" : "Verify Email"}
               </Badge>
             </div>
             <p className="mt-3 flex items-center gap-2 truncate text-xl font-bold text-navy-900">
-              {securityAlerts > 0 ? (
-                <ShieldAlert className="h-5 w-5 text-amber-600" />
-              ) : (
-                <ShieldCheck className="h-5 w-5 text-emerald-600" />
-              )}
-              {securityAlerts} denied / warnings
+              <ShieldCheck className="h-5 w-5 text-emerald-600" />
+              Private Vault
             </p>
             <p className="mt-2 truncate text-xs text-vault-muted">
-              Account: {user.email}
+              {user.email}
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Main Split: Storage Utilization + Activity & Quick Actions */}
+      {/* Main Split: Storage Utilization + Quick Actions & Activity */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>Storage Utilization</CardTitle>
+              <CardTitle>Storage Breakdown</CardTitle>
               <CardDescription>
-                Authoritative usage calculated from active PostgreSQL file records
+                Space used across your private files and documents
               </CardDescription>
             </div>
             <Badge variant="success">{formatBytes(usedBytes)} Used</Badge>
@@ -236,7 +210,7 @@ export function DashboardPage() {
                   {formatBytes(usedBytes)}
                 </span>
                 <span className="ml-2 text-xs text-vault-muted">
-                  of {formatBytes(quotaMaxBytes)} allocated ({formatBytes(availableBytes)} available)
+                  of {formatBytes(quotaMaxBytes)} plan capacity
                 </span>
               </div>
               <span className="text-xs font-semibold text-navy-900">{usedPercent}%</span>
@@ -294,46 +268,57 @@ export function DashboardPage() {
         <Card className="lg:col-span-5">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>Recent Account Activity</CardTitle>
+              <CardTitle>Quick Actions &amp; Recent Events</CardTitle>
               <CardDescription>
-                Latest audited actions recorded for your account
+                Upload files, organize folders, or review recent activity
               </CardDescription>
             </div>
             <Link
               to="/app/activity"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-electric-600 hover:text-electric-700"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-philpzo-burgundy hover:underline"
             >
-              Full Audit Log
+              View All
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              <Link to="/app/files" className="w-full">
+                <Button variant="primary" size="sm" className="w-full justify-center gap-1.5">
+                  <Upload className="h-3.5 w-3.5" />
+                  Upload File
+                </Button>
+              </Link>
+              <Link to="/app/folders" className="w-full">
+                <Button variant="outline" size="sm" className="w-full justify-center gap-1.5">
+                  <FolderPlus className="h-3.5 w-3.5" />
+                  My Folders
+                </Button>
+              </Link>
+              <Link to="/app/shared-with-me" className="w-full">
+                <Button variant="outline" size="sm" className="w-full justify-center gap-1.5">
+                  <Inbox className="h-3.5 w-3.5" />
+                  Shared With Me
+                </Button>
+              </Link>
+              <Link to="/app/sharing" className="w-full">
+                <Button variant="outline" size="sm" className="w-full justify-center gap-1.5">
+                  <Link2 className="h-3.5 w-3.5" />
+                  Share File
+                </Button>
+              </Link>
+            </div>
+
             {isLoading ? (
-              <LoadingState label="Loading recent audit events..." rows={2} />
+              <LoadingState label="Loading recent activity..." rows={2} />
             ) : summary && summary.recent_activity.length > 0 ? (
-              <ul className="space-y-2.5">
-                {summary.recent_activity.slice(0, 4).map((event) => (
+              <ul className="space-y-2">
+                {summary.recent_activity.slice(0, 3).map((event) => (
                   <li
                     key={event.id}
                     className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-navy-900">
-                        {event.action}
-                      </span>
-                      <Badge
-                        variant={
-                          event.outcome === "denied"
-                            ? "danger"
-                            : event.outcome === "warning"
-                              ? "warning"
-                              : "neutral"
-                        }
-                      >
-                        {event.outcome ?? event.category}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 line-clamp-1 text-xs text-vault-muted">
+                    <p className="line-clamp-1 text-xs font-medium text-navy-900">
                       {event.detail}
                     </p>
                   </li>
@@ -341,30 +326,9 @@ export function DashboardPage() {
               </ul>
             ) : (
               <p className="text-xs text-vault-muted">
-                No recent audit events recorded yet.
+                No recent file activity recorded yet.
               </p>
             )}
-
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              <Link to="/app/files" className="w-full">
-                <Button variant="primary" size="sm" className="w-full justify-center gap-1.5">
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload
-                </Button>
-              </Link>
-              <Link to="/app/folders" className="w-full">
-                <Button variant="outline" size="sm" className="w-full justify-center gap-1.5">
-                  <FolderPlus className="h-3.5 w-3.5" />
-                  Folders
-                </Button>
-              </Link>
-              <Link to="/app/sharing" className="w-full">
-                <Button variant="outline" size="sm" className="w-full justify-center gap-1.5">
-                  <Link2 className="h-3.5 w-3.5" />
-                  Share
-                </Button>
-              </Link>
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -375,14 +339,14 @@ export function DashboardPage() {
           <div>
             <CardTitle>Recent Files</CardTitle>
             <CardDescription>
-              Latest active objects stored in your private MinIO bucket
+              Latest files saved inside your private CloudVault workspace
             </CardDescription>
           </div>
           <Link
             to="/app/files"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-electric-600 hover:text-electric-700"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-philpzo-burgundy hover:underline"
           >
-            Open Files &amp; Upload
+            Open My Files
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </CardHeader>
@@ -395,7 +359,7 @@ export function DashboardPage() {
                 <thead>
                   <tr className="border-b border-vault-border text-xs text-vault-muted">
                     <th className="pb-2.5 font-medium">File Name</th>
-                    <th className="pb-2.5 font-medium">Category</th>
+                    <th className="pb-2.5 font-medium">Type</th>
                     <th className="pb-2.5 font-medium">Size</th>
                     <th className="pb-2.5 font-medium">Status</th>
                   </tr>
@@ -405,18 +369,18 @@ export function DashboardPage() {
                     <tr key={file.id} className="hover:bg-porcelain-50">
                       <td className="py-3 pr-4 font-medium text-navy-900">
                         <span className="inline-flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-electric-600" />
+                          <FileText className="h-4 w-4 text-philpzo-burgundy" />
                           {file.original_filename}
                         </span>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs text-vault-muted">
-                        {file.category} ({file.mime_type})
+                      <td className="py-3 pr-4 text-xs capitalize text-vault-muted">
+                        {file.category}
                       </td>
                       <td className="py-3 pr-4 text-xs text-vault-body">
                         {formatBytes(file.size_bytes)}
                       </td>
                       <td className="py-3">
-                        <Badge variant="success">Verified</Badge>
+                        <Badge variant="success">Saved</Badge>
                       </td>
                     </tr>
                   ))}
@@ -427,21 +391,13 @@ export function DashboardPage() {
             <EmptyState
               icon={<HardDrive className="h-5 w-5" />}
               title="No files stored yet"
-              badgeText="Ready for Upload"
-              description="Upload your first file from the Files workspace to store it privately in MinIO and track usage here."
+              badgeText="Ready"
+              description="Upload your first file from My Files to keep it safe and ready for controlled sharing."
               action={
                 <Link to="/app/files">
                   <Button size="sm">
                     <Upload className="h-3.5 w-3.5" />
-                    Go to Upload
-                  </Button>
-                </Link>
-              }
-              secondaryAction={
-                <Link to="/app/activity">
-                  <Button size="sm" variant="outline">
-                    <Activity className="h-3.5 w-3.5" />
-                    View Activity
+                    Upload File
                   </Button>
                 </Link>
               }

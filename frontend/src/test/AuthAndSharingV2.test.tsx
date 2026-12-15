@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CreateShareDialog } from "@/components/sharing/CreateShareDialog";
 import { ProtectedViewer } from "@/components/sharing/ProtectedViewer";
 import { AppRoutes } from "@/routes/AppRouter";
 
@@ -91,5 +93,40 @@ describe("CloudVault Auth v2 & Sharing v2 UI", () => {
       />,
     );
     expect(screen.getByText(/This viewing session has expired\./i)).toBeInTheDocument();
+  });
+
+  it("enforces clean sharing expiry behavior in CreateShareDialog", async () => {
+    const user = userEvent.setup();
+    render(
+      <CreateShareDialog
+        open
+        accessToken="jwt"
+        initialFile={{
+          id: "f-1",
+          folder_id: null,
+          original_filename: "poster.png",
+          sanitized_filename: "poster.png",
+          mime_type: "image/png",
+          extension: ".png",
+          category: "images",
+          size_bytes: 1024,
+          status: "active",
+          created_at: "2026-12-15T08:00:00Z",
+          updated_at: "2026-12-15T08:00:00Z",
+          completed_at: "2026-12-15T08:00:00Z",
+        }}
+        onClose={() => undefined}
+        onShareCreated={() => undefined}
+      />,
+    );
+
+    expect(screen.getByLabelText(/Recipient Email Address/i)).toBeRequired();
+    expect(screen.getByText(/active until revoked/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /View Only \(15-Min Session\)/i }));
+    expect(
+      screen.getByText(/15 minutes per recipient starting when they first open/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Optional expiration duration/i)).not.toBeInTheDocument();
   });
 });

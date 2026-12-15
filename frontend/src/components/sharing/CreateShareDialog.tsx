@@ -23,9 +23,7 @@ interface CreateShareDialogProps {
   onShareCreated: (created: ShareCreateResponseV2) => void;
 }
 
-const EXPIRY_OPTIONS = [
-  { label: "15 minutes", minutes: 15 },
-  { label: "1 hour", minutes: 60 },
+const OPTIONAL_DOWNLOAD_EXPIRY = [
   { label: "24 hours", minutes: 1440 },
   { label: "7 days", minutes: 10080 },
   { label: "30 days", minutes: 43200 },
@@ -46,7 +44,8 @@ export function CreateShareDialog({
   const [selectedFolderId, setSelectedFolderId] = useState<string>("");
   const [permissionMode, setPermissionMode] =
     useState<SharePermissionMode>("view_and_download");
-  const [expiresInMinutes, setExpiresInMinutes] = useState<number>(1440);
+  const [useOptionalExpiry, setUseOptionalExpiry] = useState(false);
+  const [optionalExpiryMinutes, setOptionalExpiryMinutes] = useState<number>(10080);
   const [recipientEmail, setRecipientEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +59,8 @@ export function CreateShareDialog({
     setCopied(false);
     setRecipientEmail("");
     setPermissionMode("view_and_download");
-    setExpiresInMinutes(1440);
+    setUseOptionalExpiry(false);
+    setOptionalExpiryMinutes(10080);
 
     if (initialFolder) {
       setResourceType("folder");
@@ -111,6 +111,12 @@ export function CreateShareDialog({
       setError(`Please select a ${resourceType} to share.`);
       return;
     }
+    const cleanEmail = recipientEmail.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Enter a valid verified recipient email address.");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
@@ -119,8 +125,11 @@ export function CreateShareDialog({
         folder_id: resourceType === "folder" ? selectedFolderId : undefined,
         permission_mode: permissionMode,
         view_duration_minutes: permissionMode === "view_only" ? 15 : undefined,
-        expires_in_minutes: expiresInMinutes,
-        recipient_email: recipientEmail.trim() ? recipientEmail.trim() : undefined,
+        expires_in_minutes:
+          permissionMode === "view_and_download" && useOptionalExpiry
+            ? optionalExpiryMinutes
+            : undefined,
+        recipient_email: cleanEmail,
       });
       setCreatedShare(created);
       onShareCreated(created);
@@ -135,11 +144,11 @@ export function CreateShareDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={createdShare ? "Share Link Generated" : "Create Secure Share Link"}
+      title={createdShare ? "Secure Share Ready" : "Share File or Folder"}
       description={
         createdShare
-          ? "Copy this link now. Raw share tokens are hashed and never stored in plaintext."
-          : "Configure expiry and optional recipient email verification."
+          ? "This share appears automatically in the recipient's Shared With Me workspace once signed in."
+          : "Verify recipient email identity and choose View Only or View & Download permissions."
       }
       footer={
         createdShare ? (
@@ -159,7 +168,7 @@ export function CreateShareDialog({
               disabled={!hasTarget}
             >
               <Link2 className="h-3.5 w-3.5" />
-              Generate Link
+              Create Share
             </Button>
           </div>
         )
@@ -168,10 +177,9 @@ export function CreateShareDialog({
       {createdShare ? (
         <div className="space-y-4">
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
-            Active{" "}
             <span className="font-semibold">
               {createdShare.share.permission_mode === "view_only"
-                ? "View Only (15-min)"
+                ? "View Only (15-min timer on first open)"
                 : "View & Download"}
             </span>{" "}
             share created for{" "}
@@ -183,7 +191,7 @@ export function CreateShareDialog({
 
           <div className="space-y-1.5">
             <label className="block text-xs font-medium text-navy-900">
-              Shareable URL
+              Shareable Link
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -202,21 +210,21 @@ export function CreateShareDialog({
 
           <div className="space-y-1 rounded-lg border border-vault-border bg-porcelain-50 p-3 text-xs text-vault-muted">
             <p>
-              Expires:{" "}
+              Authorized Recipient:{" "}
               <span className="font-medium text-navy-900">
-                {new Date(createdShare.share.expires_at).toLocaleString()}
+                {createdShare.share.recipient_email}
               </span>
             </p>
-            {createdShare.share.recipient_email ? (
-              <p>
-                Restricted to:{" "}
-                <span className="font-medium text-navy-900">
-                  {createdShare.share.recipient_email}
-                </span>
-              </p>
-            ) : (
-              <p>Access: Anyone with the link until expired or revoked</p>
-            )}
+            <p>
+              Expiry Policy:{" "}
+              <span className="font-medium text-navy-900">
+                {createdShare.share.permission_mode === "view_only"
+                  ? "15 minutes per recipient starting on their first open"
+                  : useOptionalExpiry
+                    ? `Expires ${new Date(createdShare.share.expires_at).toLocaleString()}`
+                    : "Active until revoked by you"}
+              </span>
+            </p>
           </div>
         </div>
       ) : (
@@ -233,12 +241,12 @@ export function CreateShareDialog({
 
           {initialFolder ? (
             <div className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
-              <span className="text-vault-muted">Target folder: </span>
+              <span className="text-vault-muted">Sharing Folder: </span>
               <span className="font-semibold text-navy-900">{initialFolder.name}</span>
             </div>
           ) : initialFile ? (
             <div className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
-              <span className="text-vault-muted">Target file: </span>
+              <span className="text-vault-muted">Sharing File: </span>
               <span className="font-semibold text-navy-900">
                 {initialFile.original_filename}
               </span>
@@ -326,6 +334,17 @@ export function CreateShareDialog({
             </div>
           )}
 
+          <Input
+            label="Recipient Email Address"
+            type="email"
+            required
+            placeholder="recipient@company.com"
+            hint="Verified recipient sign-in is required for both permission modes."
+            value={recipientEmail}
+            onChange={(e) => setRecipientEmail(e.target.value)}
+            disabled={submitting}
+          />
+
           <div className="space-y-2">
             <span className="block text-xs font-medium text-navy-900">Permission Mode</span>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -340,10 +359,10 @@ export function CreateShareDialog({
               >
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900">
                   <Download className="h-3.5 w-3.5 text-electric-600" />
-                  View and Download
+                  View &amp; Download
                 </span>
                 <span className="text-[11px] text-vault-muted">
-                  Preview and download original files cleanly.
+                  Preview and download original files cleanly until revoked.
                 </span>
               </button>
 
@@ -352,58 +371,55 @@ export function CreateShareDialog({
                 onClick={() => setPermissionMode("view_only")}
                 className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
                   permissionMode === "view_only"
-                    ? "border-amber-600 bg-amber-50/70 ring-1 ring-amber-600"
+                    ? "border-philpzo-burgundy bg-philpzo-ivory-light ring-1 ring-philpzo-burgundy"
                     : "border-vault-border bg-white hover:bg-porcelain-50"
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900">
-                  <Lock className="h-3.5 w-3.5 text-amber-600" />
-                  View Only (15 min)
+                  <Lock className="h-3.5 w-3.5 text-philpzo-burgundy" />
+                  View Only (15-Min Session)
                 </span>
                 <span className="text-[11px] text-vault-muted">
-                  Blocks downloads; watermarked 15m timer on first open.
+                  No downloads. Watermarked 15-min timer starts on each recipient&apos;s first open.
                 </span>
               </button>
             </div>
+
             {permissionMode === "view_only" ? (
-              <p className="flex items-center gap-1.5 text-[11px] text-amber-800">
-                <Eye className="h-3.5 w-3.5 shrink-0" />
-                Downloads, printing, and forwarding are restricted. Each recipient&apos;s 15-minute window starts on first open.
-              </p>
-            ) : null}
+              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  View Only stays valid for 15 minutes per recipient starting when they first open the file. Downloads, printing, and reuse after expiry are blocked automatically.
+                </span>
+              </div>
+            ) : (
+              <div className="space-y-2 rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
+                <label className="flex cursor-pointer items-center gap-2 text-navy-900">
+                  <input
+                    type="checkbox"
+                    checked={useOptionalExpiry}
+                    onChange={(e) => setUseOptionalExpiry(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-vault-border"
+                  />
+                  <span>Set an optional auto-expiration date (otherwise active until revoked)</span>
+                </label>
+                {useOptionalExpiry ? (
+                  <select
+                    aria-label="Optional expiration duration"
+                    value={optionalExpiryMinutes}
+                    onChange={(e) => setOptionalExpiryMinutes(Number(e.target.value))}
+                    className="h-8 w-full rounded-md border border-vault-border bg-white px-2.5 text-xs text-navy-900"
+                  >
+                    {OPTIONAL_DOWNLOAD_EXPIRY.map((opt) => (
+                      <option key={opt.minutes} value={opt.minutes}>
+                        Expires after {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+              </div>
+            )}
           </div>
-
-          <div>
-            <label
-              htmlFor="share-expiry-select"
-              className="mb-1.5 block text-xs font-medium text-navy-900"
-            >
-              Link Expiration
-            </label>
-            <select
-              id="share-expiry-select"
-              value={expiresInMinutes}
-              onChange={(e) => setExpiresInMinutes(Number(e.target.value))}
-              disabled={submitting}
-              className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900"
-            >
-              {EXPIRY_OPTIONS.map((opt) => (
-                <option key={opt.minutes} value={opt.minutes}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <Input
-            label="Recipient email restriction (optional)"
-            type="email"
-            placeholder="recipient@company.com"
-            hint="Leave blank for any bearer of the link, or restrict to one verified email."
-            value={recipientEmail}
-            onChange={(e) => setRecipientEmail(e.target.value)}
-            disabled={submitting}
-          />
         </form>
       )}
     </Dialog>
