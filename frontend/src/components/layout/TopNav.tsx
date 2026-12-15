@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from "react";
 import { LogOut, Menu, Search, User } from "lucide-react";
 import { BackendHealthBadge } from "@/components/common/BackendHealthBadge";
 import { Badge } from "@/components/ui/Badge";
@@ -11,6 +12,7 @@ interface TopNavProps {
   healthState: HealthConnectionState;
   onRefreshHealth: () => void;
   onOpenProfileModal: () => void;
+  onGlobalSearch?: (query: string) => void;
   onLogout: () => void;
   isLoggingOut?: boolean;
 }
@@ -23,9 +25,17 @@ export function TopNav({
   healthState,
   onRefreshHealth,
   onOpenProfileModal,
+  onGlobalSearch,
   onLogout,
   isLoggingOut = false,
 }: TopNavProps) {
+  const [searchValue, setSearchValue] = useState("");
+
+  function handleSearchSubmit(event: FormEvent) {
+    event.preventDefault();
+    onGlobalSearch?.(searchValue);
+  }
+
   return (
     <header className="sticky top-0 z-30 border-b border-vault-border bg-white/95 backdrop-blur-sm">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -54,10 +64,20 @@ export function TopNav({
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <div className="hidden md:flex items-center gap-2 rounded-lg border border-vault-border bg-porcelain-50 px-3 py-1.5 text-xs text-vault-muted">
-            <Search className="h-3.5 w-3.5" />
-            <span>Global search (Module 3+)</span>
-          </div>
+          <form
+            onSubmit={handleSearchSubmit}
+            className="hidden md:flex items-center gap-2 rounded-lg border border-vault-border bg-porcelain-50 px-2.5 py-1 text-xs focus-within:border-electric-500 focus-within:bg-white"
+          >
+            <Search className="h-3.5 w-3.5 shrink-0 text-vault-muted" />
+            <input
+              type="search"
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
+              placeholder="Search vault files..."
+              aria-label="Global file search"
+              className="w-36 bg-transparent text-xs text-navy-900 placeholder:text-vault-muted focus:outline-none lg:w-44"
+            />
+          </form>
 
           <BackendHealthBadge
             state={healthState}

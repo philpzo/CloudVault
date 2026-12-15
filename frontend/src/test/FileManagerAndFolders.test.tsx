@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -246,12 +246,151 @@ describe("CloudVault Module 4 File Manager & Folders", () => {
     await user.click(screen.getByRole("button", { name: /^Create Folder$/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Security")).toBeInTheDocument();
+      expect(within(screen.getByRole("main")).getByText("Security")).toBeInTheDocument();
     });
 
     await user.click(screen.getByText("Engineering"));
     await waitFor(() => {
       expect(screen.getByText(/This folder is empty/i)).toBeInTheDocument();
+    });
+  });
+
+  it("navigates from global TopNav search to FilesPage filtered results", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ status: "healthy", application: "CloudVault" }),
+          };
+        }
+        if (url.endsWith("/health/db")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ status: "healthy", database: "connected" }),
+          };
+        }
+        if (url.endsWith("/auth/refresh")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              access_token: "jwt-access-token",
+              token_type: "bearer",
+              expires_in: 900,
+              user: MOCK_USER,
+            }),
+          };
+        }
+        if (url.includes("/dashboard/summary")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              total_files: 1,
+              total_folders: 0,
+              storage_used_bytes: 1024,
+              storage_max_bytes: 5368709120,
+              storage_available_bytes: 5368708096,
+              active_shares: 0,
+              expired_shares: 0,
+              revoked_shares: 0,
+              recent_uploads_count: 0,
+              recent_downloads_count: 0,
+              security_alerts_count: 0,
+              recent_activity: [],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/storage")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              used_bytes: 1024,
+              max_bytes: 5368709120,
+              available_bytes: 5368708096,
+              usage_percent: 0,
+              categories: [],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/recent-files")) {
+          return { ok: true, status: 200, json: async () => ({ items: [] }) };
+        }
+        if (url.endsWith("/jobs/worker-status")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              celery_broker_configured: false,
+              celery_worker_online: false,
+              celery_workers: [],
+              clamav_enabled: false,
+              clamav_installed: false,
+              clamav_reachable: false,
+              clamav_mode: "none",
+              clamav_detail: "Disabled",
+            }),
+          };
+        }
+        if (url.includes("/files")) {
+          const hasSearch = url.includes("search=contract");
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: hasSearch
+                ? [
+                    {
+                      id: "f-match",
+                      folder_id: null,
+                      original_filename: "contract-v2.pdf",
+                      sanitized_filename: "contract-v2.pdf",
+                      mime_type: "application/pdf",
+                      extension: ".pdf",
+                      category: "documents",
+                      size_bytes: 1024,
+                      status: "active",
+                      processing_status: "completed",
+                      scan_status: "unavailable",
+                      created_at: "2026-12-04T09:00:00Z",
+                      updated_at: "2026-12-04T09:00:00Z",
+                      completed_at: "2026-12-04T09:00:00Z",
+                    },
+                  ]
+                : [],
+              total: hasSearch ? 1 : 0,
+              page: 1,
+              page_size: 12,
+              total_pages: 1,
+            }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    });
+
+    const globalSearch = screen.getByLabelText("Global file search");
+    await user.type(globalSearch, "contract{Enter}");
+
+    await waitFor(() => {
+      expect(screen.getByText("contract-v2.pdf")).toBeInTheDocument();
     });
   });
 });

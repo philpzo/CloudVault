@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -50,6 +51,8 @@ const PAGE_SIZE = 12;
 
 export function FilesPage() {
   const { accessToken, reloadProfile } = useAuth();
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") ?? "";
 
   const [files, setFiles] = useState<FileRecordItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -60,7 +63,7 @@ export function FilesPage() {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedCategory, setSelectedCategory] = useState<FileCategory>("all");
   const [sortBy, setSortBy] = useState<"date" | "name" | "size">("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -123,6 +126,28 @@ export function FilesPage() {
     }
     return () => controller.abort();
   }, [accessToken, loadFiles]);
+
+  useEffect(() => {
+    const paramSearch = searchParams.get("search") ?? "";
+    setSearchQuery((prev) => (prev !== paramSearch ? paramSearch : prev));
+    setPage(1);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const hasActiveJobs = files.some(
+      (f) =>
+        f.processing_status === "queued" ||
+        f.processing_status === "processing" ||
+        f.scan_status === "pending" ||
+        f.scan_status === "scanning",
+    );
+    if (!hasActiveJobs) return;
+    const timer = window.setTimeout(() => {
+      void loadFiles();
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [accessToken, files, loadFiles]);
 
   async function handleRetryFile(file: FileRecordItem) {
     if (!accessToken) return;

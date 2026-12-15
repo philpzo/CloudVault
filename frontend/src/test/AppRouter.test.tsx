@@ -351,7 +351,7 @@ describe("CloudVault Module 2 Auth, Protected Routes & UI", () => {
 
     await user.click(screen.getByRole("link", { name: "Security" }));
     expect(screen.getByRole("heading", { name: "Security" })).toBeInTheDocument();
-    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
+    expect(screen.getAllByText("alice@example.com").length).toBeGreaterThanOrEqual(1);
 
     await user.click(screen.getByRole("button", { name: /Sign out/i }));
     await waitFor(() => {

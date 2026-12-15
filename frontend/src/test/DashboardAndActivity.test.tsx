@@ -248,4 +248,83 @@ describe("CloudVault Module 7 Dashboard Analytics & Activity Audit Log", () => {
       expect(screen.getByText("login_failed")).toBeInTheDocument();
     });
   });
+
+  it("shows honest DB health state from /health/db without faking connected on failure", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ status: "healthy", application: "CloudVault" }),
+          };
+        }
+        if (url.endsWith("/health/db")) {
+          return { ok: false, status: 503, json: async () => ({}) };
+        }
+        if (url.endsWith("/auth/refresh")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              access_token: "jwt-access-token",
+              token_type: "bearer",
+              expires_in: 900,
+              user: MOCK_USER,
+            }),
+          };
+        }
+        if (url.includes("/dashboard/summary")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              total_files: 0,
+              total_folders: 0,
+              storage_used_bytes: 0,
+              storage_max_bytes: 5368709120,
+              storage_available_bytes: 5368709120,
+              active_shares: 0,
+              expired_shares: 0,
+              revoked_shares: 0,
+              recent_uploads_count: 0,
+              recent_downloads_count: 0,
+              security_alerts_count: 0,
+              recent_activity: [],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/storage")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              used_bytes: 0,
+              max_bytes: 5368709120,
+              available_bytes: 5368709120,
+              usage_percent: 0,
+              categories: [],
+            }),
+          };
+        }
+        if (url.includes("/dashboard/recent-files")) {
+          return { ok: true, status: 200, json: async () => ({ items: [] }) };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/DB: checking/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/DB: connected/i)).not.toBeInTheDocument();
+  });
 });

@@ -7,7 +7,7 @@ from sqlalchemy import engine_from_config, pool
 
 import app.models  # noqa: F401  Ensure all ORM models are registered on Base.metadata
 from app.core.config import get_settings
-from app.database.session import Base
+from app.database.session import Base, normalize_database_url
 
 config = context.config
 
@@ -16,7 +16,8 @@ if config.config_file_name is not None:
 
 settings = get_settings()
 if settings.DATABASE_URL:
-    config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+    normalized = normalize_database_url(settings.DATABASE_URL)
+    config.set_main_option("sqlalchemy.url", normalized.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

@@ -13,7 +13,7 @@ from app.services.file_service import reconcile_user_storage_consistency
 from app.services.malware_service import detect_clamav_availability
 from app.services.permission_service import verify_active_actor
 from app.services.processing_service import cleanup_expired_shares_batch
-from app.workers.celery_app import celery_app
+from app.workers.celery_app import _ssl_options_for_url, celery_app
 
 router = APIRouter(prefix="/jobs", tags=["Background Jobs"])
 
@@ -33,7 +33,18 @@ async def get_worker_status(
 
     workers: list[str] = []
     try:
-        ping_reply = celery_app.control.ping(timeout=0.3)
+        broker_url = settings.CELERY_BROKER_URL or settings.REDIS_URL
+        result_backend = settings.CELERY_RESULT_BACKEND or settings.REDIS_URL or broker_url
+        if broker_url and celery_app.conf.broker_url != broker_url:
+            celery_app.conf.broker_url = broker_url
+            celery_app.conf.broker_use_ssl = _ssl_options_for_url(broker_url)
+            for attr in ("_pool", "amqp", "control"):
+                celery_app.__dict__.pop(attr, None)
+        if result_backend and celery_app.conf.result_backend != result_backend:
+            celery_app.conf.result_backend = result_backend
+            celery_app.conf.redis_backend_use_ssl = _ssl_options_for_url(result_backend)
+            celery_app._backend_cache = None
+        ping_reply = celery_app.control.ping(timeout=1.0)
         if isinstance(ping_reply, list):
             for entry in ping_reply:
                 if isinstance(entry, dict):

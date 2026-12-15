@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchBackendHealth } from "@/services/healthService";
-import type { HealthConnectionState, HealthResponse } from "@/types/api";
+import { fetchBackendHealth, fetchDatabaseHealth } from "@/services/healthService";
+import type {
+  DatabaseHealthResponse,
+  HealthConnectionState,
+  HealthResponse,
+} from "@/types/api";
 
 interface UseHealthStatusResult {
   state: HealthConnectionState;
   data: HealthResponse | null;
+  dbHealth: DatabaseHealthResponse | null;
   lastCheckedAt: Date | null;
   refresh: () => Promise<void>;
 }
@@ -12,19 +17,36 @@ interface UseHealthStatusResult {
 export function useHealthStatus(): UseHealthStatusResult {
   const [state, setState] = useState<HealthConnectionState>("checking");
   const [data, setData] = useState<HealthResponse | null>(null);
+  const [dbHealth, setDbHealth] = useState<DatabaseHealthResponse | null>(null);
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
 
   const checkHealth = useCallback(async (signal?: AbortSignal) => {
     setState("checking");
     try {
-      const response = await fetchBackendHealth(signal);
+      const [apiRes, dbRes] = await Promise.allSettled([
+        fetchBackendHealth(signal),
+        fetchDatabaseHealth(signal),
+      ]);
       if (signal?.aborted) return;
-      setData(response);
-      setState(response.status === "healthy" ? "online" : "offline");
+
+      if (apiRes.status === "fulfilled") {
+        setData(apiRes.value);
+        setState(apiRes.value.status === "healthy" ? "online" : "offline");
+      } else {
+        setData(null);
+        setState("offline");
+      }
+
+      if (dbRes.status === "fulfilled") {
+        setDbHealth(dbRes.value);
+      } else {
+        setDbHealth(null);
+      }
       setLastCheckedAt(new Date());
     } catch {
       if (signal?.aborted) return;
       setData(null);
+      setDbHealth(null);
       setState("offline");
       setLastCheckedAt(new Date());
     }
@@ -39,6 +61,7 @@ export function useHealthStatus(): UseHealthStatusResult {
   return {
     state,
     data,
+    dbHealth,
     lastCheckedAt,
     refresh: () => checkHealth(),
   };

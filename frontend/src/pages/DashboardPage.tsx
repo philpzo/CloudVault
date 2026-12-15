@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { PREVIEW_QUOTA_BYTES } from "@/data/demoPreview";
 import { useAuth } from "@/hooks/useAuth";
 import type { AppShellContext } from "@/layouts/AppShellLayout";
 import {
@@ -46,7 +45,7 @@ const CATEGORY_META: Record<string, { label: string; barClass: string }> = {
 
 export function DashboardPage() {
   const { accessToken } = useAuth();
-  const { user, healthState, healthData, refreshHealth } =
+  const { user, healthState, healthData, dbHealth, refreshHealth } =
     useOutletContext<AppShellContext>();
 
   const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
@@ -91,7 +90,7 @@ export function DashboardPage() {
     storage?.max_bytes ??
     summary?.storage_max_bytes ??
     user.storage_quota?.max_storage_bytes ??
-    PREVIEW_QUOTA_BYTES;
+    0;
   const usedBytes =
     storage?.used_bytes ??
     summary?.storage_used_bytes ??
@@ -144,7 +143,11 @@ export function DashboardPage() {
                   : "Unreachable"}
             </p>
             <div className="mt-2 flex items-center justify-between text-xs text-vault-muted">
-              <span>DB: {healthData?.database ?? "connected"}</span>
+              <span>
+                DB:{" "}
+                {dbHealth?.database ??
+                  (healthState === "online" ? "checking" : "unreachable")}
+              </span>
               <button
                 type="button"
                 onClick={() => void refreshHealth()}

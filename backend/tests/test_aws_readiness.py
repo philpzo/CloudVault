@@ -341,3 +341,175 @@ def test_aws_iam_policies_and_templates_are_least_privilege_and_valid() -> None:
     assert "AWS::S3::Bucket" in sam_raw
     assert "AWS::KMS::Key" in sam_raw
     assert "BlockPublicAcls: true" in sam_raw
+
+
+def test_enqueue_file_processing_uses_sqs_when_configured(tmp_path: Path, monkeypatch) -> None:
+    """enqueue_file_processing dispatches through SQSTaskDispatcher when TASK_DISPATCH_BACKEND='sqs'."""
+    from types import SimpleNamespace
+    from app.adapters import queue as queue_mod
+    from app.models import FileRecord, StorageQuota, User
+    from app.workers.tasks import enqueue_file_processing
+
+    db_path = tmp_path / "sqs_enqueue_test.db"
+    db_url = f"sqlite:///{db_path.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    get_settings.cache_clear()
+    reset_db_state()
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    alembic_cfg = Config(str(backend_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    alembic_cfg.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(alembic_cfg, "head")
+
+    engine = create_engine(db_url, connect_args={"check_same_thread": False}, future=True)
+    SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
+
+    dispatched: list[tuple[str, bool]] = []
+
+    class StubDispatcher:
+        def dispatch_file_processing(self, file_id: str, *, force: bool = False) -> str:
+            dispatched.append((file_id, force))
+            return "sqs-msg-999"
+
+    monkeypatch.setattr(queue_mod, "get_task_dispatcher", lambda _s: StubDispatcher())
+
+    with SessionLocal() as db:
+        user = User(
+            full_name="SQS Tester",
+            email="sqs.tester@example.com",
+            password_hash="argon2-placeholder",
+            account_status="active",
+        )
+        db.add(user)
+        db.flush()
+        db.add(StorageQuota(user_id=user.id, max_storage_bytes=1024 * 1024, used_storage_bytes=0))
+        rec = FileRecord(
+            owner_id=user.id,
+            original_filename="brief.pdf",
+            sanitized_filename="brief.pdf",
+            object_key=f"users/{user.id}/brief.pdf",
+            mime_type="application/pdf",
+            extension=".pdf",
+            category="documents",
+            declared_size_bytes=100,
+            status="active",
+            upload_expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
+        )
+        db.add(rec)
+        db.commit()
+
+        sqs_settings = Settings(
+            TASK_DISPATCH_BACKEND="sqs",
+            AWS_REGION="us-east-1",
+            AWS_SQS_QUEUE_URL="https://sqs.us-east-1.amazonaws.com/123456789012/cloudvault",
+        )
+        task_id = enqueue_file_processing(db, record=rec, settings=sqs_settings, force=True)
+        assert task_id == "sqs-msg-999"
+        assert dispatched == [(str(rec.id), True)]
+        assert rec.processing_status == "queued"
+        assert rec.scan_status == "pending"
+        assert rec.last_task_id == "sqs-msg-999"
+
+    engine.dispose()
+    reset_db_state()
+    get_settings.cache_clear()
+
+
+def test_deps_uses_identity_adapter_when_cognito_enabled(tmp_path: Path, monkeypatch) -> None:
+    """get_current_user resolves user through CognitoIdentityAdapter when IDENTITY_PROVIDER='cognito'."""
+    from fastapi.security import HTTPAuthorizationCredentials
+    from starlette.requests import Request
+    from app.adapters.identity import IdentityClaims
+    from app.api import deps as deps_mod
+    from app.models import StorageQuota, User
+
+    db_path = tmp_path / "cognito_deps_test.db"
+    db_url = f"sqlite:///{db_path.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    get_settings.cache_clear()
+    reset_db_state()
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    alembic_cfg = Config(str(backend_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    alembic_cfg.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(alembic_cfg, "head")
+
+    engine = create_engine(db_url, connect_args={"check_same_thread": False}, future=True)
+    SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
+
+    with SessionLocal() as db:
+        user = User(
+            full_name="Cognito User",
+            email="cognito.user@example.com",
+            password_hash="argon2-placeholder",
+            account_status="active",
+        )
+        db.add(user)
+        db.flush()
+        db.add(StorageQuota(user_id=user.id, max_storage_bytes=1024 * 1024, used_storage_bytes=0))
+        db.commit()
+
+        class StubIdentityAdapter:
+            def verify_access_token(self, token: str) -> IdentityClaims:
+                assert token == "cognito-rs256-jwt"
+                return IdentityClaims(
+                    subject="cognito-sub-external-id",
+                    email="cognito.user@example.com",
+                    full_name="Cognito User",
+                    provider="cognito",
+                    token_use="access",
+                    raw_claims={"sub": "cognito-sub-external-id"},
+                )
+
+        monkeypatch.setattr(deps_mod, "get_identity_adapter", lambda _s: StubIdentityAdapter())
+        req = Request({"type": "http", "method": "GET", "path": "/api/v1/auth/me", "headers": []})
+        creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="cognito-rs256-jwt")
+        resolved = deps_mod.get_current_user(
+            request=req,
+            credentials=creds,
+            db=db,
+            settings=Settings(
+                IDENTITY_PROVIDER="cognito",
+                AWS_COGNITO_USER_POOL_ID="us-east-1_Pool",
+                AWS_COGNITO_CLIENT_ID="client-123",
+            ),
+        )
+        assert resolved.id == user.id
+        assert resolved.email == "cognito.user@example.com"
+
+    engine.dispose()
+    reset_db_state()
+    get_settings.cache_clear()
+
+
+def test_minio_adapter_supports_https_backblaze_b2_s3v4_endpoint() -> None:
+    """MinIOStorageAdapter cleanly targets Backblaze B2 HTTPS S3-compatible endpoints."""
+    from app.adapters.storage import MinIOStorageAdapter
+
+    settings = Settings(
+        _env_file=None,
+        STORAGE_BACKEND="minio",
+        MINIO_ENDPOINT="s3.us-west-004.backblazeb2.com",
+        MINIO_PUBLIC_ENDPOINT="s3.us-west-004.backblazeb2.com",
+        MINIO_REGION="us-west-004",
+        MINIO_BUCKET_NAME="cloudvault-private-prod",
+        MINIO_APP_ACCESS_KEY="b2-key-id-example",
+        MINIO_APP_SECRET_KEY="b2-app-key-example",
+        MINIO_USE_SSL=True,
+    )
+    adapter = MinIOStorageAdapter(settings)
+    upload = adapter.generate_presigned_upload_url(
+        "users/u1/f1/report.pdf",
+        content_type="application/pdf",
+        expires_in_seconds=120,
+    )
+    download_url = adapter.generate_presigned_download_url(
+        "users/u1/f1/report.pdf",
+        filename="report.pdf",
+        expires_in_seconds=120,
+    )
+    assert upload.upload_url.startswith("https://s3.us-west-004.backblazeb2.com/cloudvault-private-prod/")
+    assert "X-Amz-Algorithm=AWS4-HMAC-SHA256" in upload.upload_url
+    assert download_url.startswith("https://s3.us-west-004.backblazeb2.com/cloudvault-private-prod/")

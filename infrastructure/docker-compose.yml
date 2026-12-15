@@ -1,5 +1,5 @@
 # ==============================================================================
-# CloudVault — Local Development Infrastructure (Module 3)
+# CloudVault â€” Local Development Infrastructure (Module 3)
 # Services: PostgreSQL 16, MinIO (S3-compatible object storage), Redis 7
 # Usage: docker compose --env-file .env -f infrastructure/docker-compose.yml up -d
 # ==============================================================================
@@ -29,7 +29,7 @@ services:
       start_period: 10s
 
   minio:
-    image: minio/minio:RELEASE.2025-02-18T16-25-55Z
+    image: docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     container_name: cloudvault-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -45,14 +45,14 @@ services:
     networks:
       - cloudvault_network
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "silo", "healthcheck", "ready"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
 
   minio-init:
-    image: minio/mc:RELEASE.2025-02-15T10-36-16Z
+    image: docker.io/pgsty/mc:RELEASE.2026-12-07T07-00-00Z
     container_name: cloudvault-minio-init
     depends_on:
       minio:

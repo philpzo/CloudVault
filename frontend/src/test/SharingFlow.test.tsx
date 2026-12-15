@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/routes/AppRouter";
+import type { ShareRecordItem } from "@/types/api";
 
 const MOCK_USER = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -31,7 +32,7 @@ describe("CloudVault Module 6 Sharing & Public Share Page", () => {
 
   it("creates and revokes a share link on SharingPage", async () => {
     const user = userEvent.setup();
-    let shares = [
+    let shares: ShareRecordItem[] = [
       {
         id: "sh-1",
         file_id: "f1",
@@ -76,7 +77,7 @@ describe("CloudVault Module 6 Sharing & Public Share Page", () => {
           };
         }
         if (url.includes("/shares/sh-1") && method === "DELETE") {
-          shares = [{ ...shares[0], status: "revoked" as unknown as "active", revoked_at: "2026-12-04T10:00:00Z" }];
+          shares = [{ ...shares[0], status: "revoked", revoked_at: "2026-12-04T10:00:00Z" }];
           return {
             ok: true,
             status: 200,

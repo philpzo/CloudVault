@@ -1,0 +1,29 @@
+# ==============================================================================
+# CloudVault — Caddy Automatic HTTPS Reverse Proxy (Option 1: Single Linux VPS)
+# Install Caddy on the VPS (or run via Docker) and set FRONTEND_DOMAIN / API_DOMAIN.
+# DNS A/AAAA records for both domains must point to the VPS public IP.
+# ==============================================================================
+
+{$FRONTEND_DOMAIN:vault.example.com} {
+    encode zstd gzip
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+    reverse_proxy 127.0.0.1:8080
+}
+
+{$API_DOMAIN:api.vault.example.com} {
+    encode zstd gzip
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+    reverse_proxy 127.0.0.1:8000 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

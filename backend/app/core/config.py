@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
+    ALLOWED_HOSTS: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["*"]
+    )
 
     DATABASE_URL: str | None = None
     REDIS_URL: str | None = None
@@ -62,6 +65,8 @@ class Settings(BaseSettings):
     CELERY_TASK_MAX_RETRIES: int = 3
     CELERY_RETRY_BACKOFF_SECONDS: int = 15
     CELERY_RESULT_EXPIRES_SECONDS: int = 3600
+    CELERY_REDIS_SOCKET_TIMEOUT: float = 0.5
+    CELERY_BROKER_CONNECT_TIMEOUT: float = 0.5
     THUMBNAIL_MAX_SIZE: int = 256
 
     # ClamAV Malware Scanning Integration (Module 8)
@@ -112,7 +117,7 @@ class Settings(BaseSettings):
     API_RATE_LIMIT_WINDOW_SECONDS: int = 60
     MAX_API_REQUEST_BYTES: int = 1024 * 1024  # 1 MiB for JSON/API requests
 
-    @field_validator("CORS_ORIGINS", mode="before")
+    @field_validator("CORS_ORIGINS", "ALLOWED_HOSTS", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str]:
         """Accept either a JSON array or a comma-separated string of origins."""
@@ -156,6 +161,10 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_security(self) -> "Settings":
         """Enforce non-default secrets and HTTPS cookies outside local dev/test."""
+        if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
+            raise ValueError(
+                "COOKIE_SECURE must be true when COOKIE_SAMESITE='none'."
+            )
         env_lower = self.APP_ENV.strip().lower()
         if env_lower not in {"development", "test"}:
             if (
@@ -170,6 +179,10 @@ class Settings(BaseSettings):
             if not self.COOKIE_SECURE:
                 raise ValueError(
                     "COOKIE_SECURE must be true in non-development environments."
+                )
+            if not self.CORS_ORIGINS or "*" in self.CORS_ORIGINS:
+                raise ValueError(
+                    "CORS_ORIGINS must specify explicit origins (wildcard '*' is forbidden)."
                 )
         return self
 

@@ -434,3 +434,28 @@ def test_idor_cross_user_access_sql_injection_unsafe_inputs_and_thumbnail_gates(
         row.scan_status = "infected"
         db.commit()
     assert client.get(f"/api/v1/files/{fid}/thumbnail", headers=alice_headers).status_code == 403
+
+
+def test_samesite_none_requires_secure_cookies_and_rediss_sets_tls() -> None:
+    """SameSite=None requires COOKIE_SECURE=true, and rediss:// configures TLS SSL options."""
+    import ssl
+    from pydantic import ValidationError
+    from app.core.config import Settings
+    from app.workers.celery_app import build_celery_app
+
+    with pytest.raises(ValidationError, match="COOKIE_SECURE"):
+        Settings(APP_ENV="development", COOKIE_SAMESITE="none", COOKIE_SECURE=False)
+
+    tls_settings = Settings(
+        APP_ENV="production",
+        JWT_SECRET_KEY="ProductionStrongRandomKeyValueMinimum32Chars!",
+        COOKIE_SECURE=True,
+        COOKIE_SAMESITE="none",
+        CORS_ORIGINS=["https://cloudvault.pages.dev"],
+        REDIS_URL="rediss://default:secret@example.upstash.io:6379/0",
+        CELERY_BROKER_URL="rediss://default:secret@example.upstash.io:6379/0",
+        CELERY_RESULT_BACKEND="rediss://default:secret@example.upstash.io:6379/0",
+    )
+    tls_celery = build_celery_app(tls_settings)
+    assert tls_celery.conf.broker_use_ssl == {"ssl_cert_reqs": ssl.CERT_REQUIRED}
+    assert tls_celery.conf.redis_backend_use_ssl == {"ssl_cert_reqs": ssl.CERT_REQUIRED}

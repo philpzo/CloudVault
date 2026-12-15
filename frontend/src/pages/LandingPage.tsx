@@ -167,10 +167,10 @@ export function LandingPage() {
               <div className="flex items-center justify-between border-b border-vault-border bg-navy-900 px-5 py-3.5 text-white">
                 <div>
                   <p className="text-xs font-semibold tracking-wide">
-                    Local Foundation Status
+                    Live System Topology
                   </p>
                   <p className="text-[11px] text-slate-300">
-                    Module 1 Runtime &amp; Service Topology
+                    Zero-Trust API, Storage &amp; Worker Stack
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-navy-800 px-2.5 py-1 text-[11px] font-medium text-slate-200">
@@ -210,17 +210,17 @@ export function LandingPage() {
                   <div className="rounded-lg border border-vault-border bg-white p-3">
                     <Database className="h-4 w-4 text-navy-800" />
                     <p className="mt-2 text-xs font-semibold text-navy-900">PostgreSQL</p>
-                    <p className="text-[11px] text-vault-muted">Port 5432</p>
+                    <p className="text-[11px] text-vault-muted">Metadata &amp; Audit</p>
                   </div>
                   <div className="rounded-lg border border-vault-border bg-white p-3">
                     <HardDrive className="h-4 w-4 text-electric-600" />
-                    <p className="mt-2 text-xs font-semibold text-navy-900">MinIO S3</p>
+                    <p className="mt-2 text-xs font-semibold text-navy-900">S3 Storage</p>
                     <p className="text-[11px] text-vault-muted">Private Bucket</p>
                   </div>
                   <div className="rounded-lg border border-vault-border bg-white p-3">
                     <Server className="h-4 w-4 text-indigo-600" />
-                    <p className="mt-2 text-xs font-semibold text-navy-900">Redis 7</p>
-                    <p className="text-[11px] text-vault-muted">Port 6379</p>
+                    <p className="mt-2 text-xs font-semibold text-navy-900">Celery &amp; Redis</p>
+                    <p className="text-[11px] text-vault-muted">Async Workers</p>
                   </div>
                 </div>
 
@@ -250,8 +250,8 @@ export function LandingPage() {
               Built for controlled cloud storage from day one
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-vault-body sm:text-base">
-              Module 1 establishes the complete visual system and workspace navigation across all
-              planned CloudVault domains while keeping backend boundaries strictly modular.
+              Built with deny-by-default authorization, private S3-compatible object isolation,
+              background processing, and modular cloud adapters.
             </p>
           </div>
 
@@ -342,9 +342,9 @@ export function LandingPage() {
                   Ready for local development before AWS deployment
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-vault-body">
-                  PostgreSQL, MinIO S3-compatible object storage, and Redis run locally inside
-                  Docker Compose with persistent volumes and health checks. AWS S3 and AWS KMS
-                  integrations will plug into the backend adapter layer in subsequent modules.
+                  PostgreSQL, S3-compatible object storage, and Redis/Celery run locally inside
+                  Docker Compose with persistent volumes and health checks, alongside AWS S3,
+                  KMS, Cognito, and SQS adapters for serverless cloud deployment.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">

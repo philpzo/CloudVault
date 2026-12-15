@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_v1_router
@@ -86,6 +87,9 @@ def create_app() -> FastAPI:
         openapi_url=None if is_production else "/openapi.json",
         lifespan=lifespan,
     )
+
+    if settings.ALLOWED_HOSTS and settings.ALLOWED_HOSTS != ["*"]:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
 
     app.add_middleware(
         CORSMiddleware,

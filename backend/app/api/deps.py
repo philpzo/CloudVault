@@ -7,14 +7,34 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.adapters.identity import IdentityClaims, get_identity_adapter
 from app.adapters.storage import StorageAdapter, get_storage_adapter_for_settings
 from app.core.config import Settings, get_settings
-from app.core.security import TokenValidationError, decode_access_token
+from app.core.security import TokenValidationError, normalize_email
 from app.database.session import get_db
 from app.models.user import User
 from app.services.security_log_service import record_security_event
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _resolve_user_from_claims(
+    db: Session, claims: IdentityClaims, *, with_quota: bool = False
+) -> User | None:
+    """Look up an active User matching verified identity claims (UUID subject or email)."""
+    query = select(User)
+    if with_quota:
+        query = query.options(selectinload(User.storage_quota))
+    try:
+        user_id = uuid.UUID(claims.subject)
+        user = db.scalar(query.where(User.id == user_id))
+        if user is not None:
+            return user
+    except ValueError:
+        pass
+    if claims.email:
+        return db.scalar(query.where(User.email == normalize_email(claims.email)))
+    return None
 
 
 def get_current_user(
@@ -43,8 +63,7 @@ def get_current_user(
         )
 
     try:
-        payload = decode_access_token(credentials.credentials, settings)
-        user_id = uuid.UUID(str(payload["sub"]))
+        claims = get_identity_adapter(settings).verify_access_token(credentials.credentials)
     except (TokenValidationError, ValueError) as exc:
         record_security_event(
             None,
@@ -61,11 +80,7 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
-    user = db.scalar(
-        select(User)
-        .options(selectinload(User.storage_quota))
-        .where(User.id == user_id)
-    )
+    user = _resolve_user_from_claims(db, claims, with_quota=True)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -100,8 +115,7 @@ def get_optional_current_user(
     if credentials is None or credentials.scheme.lower() != "bearer":
         return None
     try:
-        payload = decode_access_token(credentials.credentials, settings)
-        user_id = uuid.UUID(str(payload["sub"]))
+        claims = get_identity_adapter(settings).verify_access_token(credentials.credentials)
     except (TokenValidationError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -109,7 +123,7 @@ def get_optional_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
-    user = db.scalar(select(User).where(User.id == user_id))
+    user = _resolve_user_from_claims(db, claims, with_quota=False)
     if user is None or user.account_status != "active":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

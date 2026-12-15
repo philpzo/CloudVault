@@ -22,7 +22,7 @@ from app.services.processing_service import (
     reconcile_all_users_storage,
 )
 from app.services.security_log_service import record_security_event
-from app.workers.celery_app import celery_app
+from app.workers.celery_app import _ssl_options_for_url, celery_app
 
 logger = logging.getLogger("cloudvault.workers")
 
@@ -138,15 +138,53 @@ def enqueue_file_processing(
     force: bool = False,
 ) -> str | None:
     """Dispatch background file processing cleanly, degrading safely if broker is offline."""
+    if settings.TASK_DISPATCH_BACKEND == "sqs":
+        from app.adapters.queue import get_task_dispatcher
+
+        db.commit()
+        try:
+            task_id = get_task_dispatcher(settings).dispatch_file_processing(
+                str(record.id),
+                force=force,
+            )
+            record.last_task_id = task_id
+            record.processing_status = "queued"
+            record.scan_status = "pending"
+            record.processing_error = None
+            db.commit()
+            db.refresh(record)
+            return task_id
+        except Exception as exc:
+            logger.warning("SQS queue dispatch unavailable for file %s: %s", record.id, exc)
+            record.processing_status = "unavailable"
+            record.scan_status = "unavailable"
+            record.processing_error = (
+                "Background queue is currently unavailable; processing and scan can be retried."
+            )
+            record_security_event(
+                db,
+                user_id=record.owner_id,
+                file_id=record.id,
+                category="upload",
+                action="worker_unavailable",
+                outcome="warning",
+                detail=f"SQS queue unavailable when queuing '{record.original_filename}'.",
+            )
+            db.refresh(record)
+            return None
+
     celery_app.conf.task_always_eager = settings.CELERY_TASK_ALWAYS_EAGER
-    if settings.CELERY_BROKER_URL or settings.REDIS_URL:
-        celery_app.conf.broker_url = (
-            settings.CELERY_BROKER_URL or settings.REDIS_URL
-        )
-    if settings.CELERY_RESULT_BACKEND or settings.REDIS_URL:
-        celery_app.conf.result_backend = (
-            settings.CELERY_RESULT_BACKEND or settings.REDIS_URL
-        )
+    broker_url = settings.CELERY_BROKER_URL or settings.REDIS_URL
+    if broker_url and celery_app.conf.broker_url != broker_url:
+        celery_app.conf.broker_url = broker_url
+        celery_app.conf.broker_use_ssl = _ssl_options_for_url(broker_url)
+        for attr in ("_pool", "amqp", "control"):
+            celery_app.__dict__.pop(attr, None)
+    result_backend = settings.CELERY_RESULT_BACKEND or settings.REDIS_URL
+    if result_backend and celery_app.conf.result_backend != result_backend:
+        celery_app.conf.result_backend = result_backend
+        celery_app.conf.redis_backend_use_ssl = _ssl_options_for_url(result_backend)
+        celery_app._backend_cache = None
 
     db.commit()
     try:

@@ -17,9 +17,9 @@ from fastapi import HTTPException, Request, status
 from app.core.config import Settings, get_settings
 
 _password_hasher = PasswordHasher(
-    time_cost=3,
-    memory_cost=65536,
-    parallelism=4,
+    time_cost=2,
+    memory_cost=19456,
+    parallelism=1,
     hash_len=32,
     salt_len=16,
 )
@@ -152,6 +152,8 @@ def verify_csrf_tokens(cookie_token: str | None, header_token: str | None) -> bo
 class SlidingWindowRateLimiter:
     """Sliding-window in-memory rate limiter supporting counting and lockout tracking."""
 
+    MAX_TRACKED_KEYS = 10_000
+
     def __init__(self) -> None:
         self._attempts: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()
@@ -159,6 +161,19 @@ class SlidingWindowRateLimiter:
     def _prune(self, bucket: deque[float], cutoff: float) -> None:
         while bucket and bucket[0] < cutoff:
             bucket.popleft()
+
+    def _evict_if_full(self, now: float, window_seconds: int) -> None:
+        if len(self._attempts) < self.MAX_TRACKED_KEYS:
+            return
+        cutoff = now - window_seconds
+        stale_keys = [
+            k for k, bucket in self._attempts.items() if not bucket or bucket[-1] < cutoff
+        ]
+        for k in stale_keys:
+            self._attempts.pop(k, None)
+        while len(self._attempts) >= self.MAX_TRACKED_KEYS:
+            oldest_key = next(iter(self._attempts))
+            self._attempts.pop(oldest_key, None)
 
     def check(
         self,
@@ -170,6 +185,8 @@ class SlidingWindowRateLimiter:
         now = time.monotonic()
         cutoff = now - window_seconds
         with self._lock:
+            if key not in self._attempts:
+                self._evict_if_full(now, window_seconds)
             bucket = self._attempts[key]
             self._prune(bucket, cutoff)
             if len(bucket) >= max_attempts:

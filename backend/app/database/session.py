@@ -17,6 +17,16 @@ _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Ensure PostgreSQL URLs use psycopg3 even when providers emit postgres(ql)://."""
+    cleaned = database_url.strip()
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    return cleaned
+
+
 def reset_db_state() -> None:
     """Dispose cached engine/session factory (useful for configuration reloads/tests)."""
     global _engine, _session_factory
@@ -35,15 +45,19 @@ def get_engine() -> Engine:
             raise RuntimeError(
                 "DATABASE_URL is not configured. Set it in .env before opening database sessions."
             )
+        db_url = normalize_database_url(settings.DATABASE_URL)
         connect_args: dict[str, object] = {}
-        if settings.DATABASE_URL.startswith("sqlite"):
+        engine_kwargs: dict[str, object] = {
+            "pool_pre_ping": True,
+            "future": True,
+            "connect_args": connect_args,
+        }
+        if db_url.startswith("sqlite"):
             connect_args["check_same_thread"] = False
-        _engine = create_engine(
-            settings.DATABASE_URL,
-            pool_pre_ping=True,
-            future=True,
-            connect_args=connect_args,
-        )
+        else:
+            # Recycle pooled Postgres connections every 5 min to survive serverless idle suspension cleanly.
+            engine_kwargs["pool_recycle"] = 300
+        _engine = create_engine(db_url, **engine_kwargs)
     return _engine
 
 

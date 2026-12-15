@@ -1,64 +1,44 @@
 # CloudVault
 
 > **CloudVault — A Serverless, Zero-Trust Cloud File Storage and Sharing System**  
-> *Your Files. Your Control. Your Secure Cloud.*
+> *Authenticate every user. Authorize every action. Trust nothing by default.*
 
-**Developer:** Sujan S  
-**Release:** v1.0.0 — Full Local Development Release (Modules 1–10)  
-**Target Deployment Scope:** Local-First Development Release (AWS S3 / KMS deployment deferred to future cloud modules)
+**Developer & Owner:** Sujan S — VSB College of Engineering and Technical Campus, Coimbatore  
+**Version:** v1.0.0
 
 ---
 
 ## Overview
 
-CloudVault is a full-stack cloud file storage and sharing platform engineered with deny-by-default zero-trust authorization, private MinIO S3-compatible object storage, expiring/revocable share links, live database analytics, tamper-evident audit logging, asynchronous Celery processing, and defense-in-depth HTTP/auth hardening.
+CloudVault is a full-stack cloud file storage and sharing platform built as a modular monolith with deny-by-default zero-trust authorization, private S3-compatible object storage, expiring and immediately revocable share links, live PostgreSQL analytics, tamper-evident audit logging, asynchronous Celery background processing, and AWS serverless migration readiness.
 
-### Core Capabilities Implemented (Modules 1–10)
-- **Authentication & Session Governance:** Argon2id password hashing, short-lived HS256 JWT access tokens (React memory-only), rotating SHA-256 hashed `HttpOnly` refresh cookies with reuse detection, double-submit `X-CSRF-Token`, per-IP throttling, and per-account brute-force lockout (`429`).
-- **Private Object Storage (`MinIO`):** Private `cloudvault-private` bucket (`anonymous=none`), separate root admin & least-privilege app IAM policy, short-lived S3v4 presigned PUT/GET URLs, server-side byte size + magic-byte signature verification, and SHA-256 checksums.
-- **File & Folder Manager:** Paginated search, category/type filtering, multi-column sorting, grid & list views, nested folders, breadcrumb trails, circular relationship prevention, rename/move actions, and quota-safe deletes.
-- **Zero-Trust Authorization & Controlled Sharing:** Deny-by-default permission service (`read`, `upload`, `download`, `rename`, `move`, `delete`, `share`), `404` IDOR concealment, explicit resource grants/revocations, CSPRNG SHA-256 hashed share tokens, expiry enforcement, immediate revocation, optional recipient email restrictions, and proxy streaming downloads (`Content-Disposition: attachment`, `Cache-Control: no-store`).
-- **Dashboard Analytics & Audit Logs:** Live PostgreSQL metrics (`summary`, `storage` category breakdown, `recent-files`) and paginated/filterable `ActivityLog` timelines excluding secrets.
-- **Background Jobs & Malware Integration:** Celery + Redis worker & Beat schedules (`process_uploaded_file`, Pillow image dimension & PNG thumbnail generation, expired share cleanup, stale upload cleanup, storage reconciliation), plus ClamAV `clamd` TCP `INSTREAM` / `clamscan` CLI scanning and automatic quarantine blocking (`scan_status = "unavailable"` honestly reported when ClamAV is absent).
-
----
-
-## Documentation Index
-
-- **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Database Design & Alembic Migrations:** [docs/DATABASE.md](docs/DATABASE.md)
-- **API Reference:** [docs/API.md](docs/API.md)
-- **Security Posture & Hardening:** [SECURITY.md](SECURITY.md) & [docs/SECURITY.md](docs/SECURITY.md)
-- **Setup, Env Vars & Troubleshooting:** [docs/SETUP.md](docs/SETUP.md)
-- **Testing & Automated Suites:** [docs/TESTING.md](docs/TESTING.md)
-- **AWS Migration Readiness (Module 11):** [AWS Architecture](docs/AWS_ARCHITECTURE.md) · [Deployment Plan](docs/AWS_DEPLOYMENT_PLAN.md) · [Cost Considerations](docs/AWS_COST_CONSIDERATIONS.md) · [AWS Security Checklist](docs/AWS_SECURITY_CHECKLIST.md)
+### Key Features
+- **Zero-Trust Authentication & Sessions:** Argon2id password hashing, short-lived JWT access tokens (kept in React memory only), SHA-256 hashed rotating `HttpOnly` refresh cookies with reuse detection, double-submit `X-CSRF-Token`, per-IP rate limiting, and per-account brute-force lockout (`429`).
+- **Private Object Storage (`S3-Compatible`):** Strictly private `cloudvault-private` bucket (`anonymous=none`), scoped app credentials, S3v4 presigned PUT/GET URLs, filename sanitization, MIME/extension allowlist, magic-byte validation, and SHA-256 checksums.
+- **File & Folder Workspace:** Paginated search, global header search, category filters, sorting, grid/list views, nested folders, breadcrumb trails, circular-move prevention, and quota-safe deletes.
+- **Zero-Trust Authorization & Controlled Sharing:** Central deny-by-default permission engine (`read`, `upload`, `download`, `rename`, `move`, `delete`, `share`), `404` IDOR concealment, CSPRNG SHA-256 hashed share tokens, expiry enforcement, recipient restrictions, immediate revocation (`410 Gone`), and proxy streaming downloads.
+- **Dashboard & Audit Logs:** Real-time PostgreSQL metrics (`summary`, `storage` category breakdown, `recent-files`) and filterable paginated audit timelines.
+- **Background Processing & Malware Integration:** Celery + Redis worker and Beat schedules (`process_uploaded_file`, PNG thumbnails, expired share cleanup, stale upload cleanup, storage reconciliation) plus optional ClamAV `clamd` / `clamscan` scanning and quarantine blocking.
 
 ---
 
-## Project Structure
+## Architecture & Technology Stack
 
-```text
-cloudvault/
-├── backend/                  # FastAPI API, SQLAlchemy models, Alembic 0001–0006, Celery workers, pytest suites
-├── frontend/                 # React + TypeScript + Vite web app, AuthContext, protected views, Vitest suites
-├── infrastructure/           # Docker Compose (Postgres, MinIO, Redis, Celery Worker/Beat, optional ClamAV) & MinIO policy/init scripts
-├── docs/                     # ARCHITECTURE.md, DATABASE.md, API.md, SETUP.md, TESTING.md, SECURITY.md
-├── SECURITY.md               # Security controls, threat considerations, known limitations & production checklist
-├── .env.example              # Local environment variable template (never commit real .env)
-└── README.md
-```
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, Lucide React, Vitest, React Testing Library
+- **Backend:** Python 3.12, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.0, Alembic (`0001`–`0006`)
+- **Database:** PostgreSQL 16 (AWS RDS/Aurora PostgreSQL for cloud deployment)
+- **Object Storage:** SILO / MinIO S3-compatible private bucket locally; Amazon S3 + SSE-KMS for AWS production
+- **Background Jobs:** Redis 7 + Celery Worker & Beat locally; Amazon SQS + AWS Lambda adapters (`infrastructure/aws/template.yaml`)
 
 ---
 
 ## Quick Start (Local Development)
 
-> Detailed environment variables, troubleshooting, and optional ClamAV setup are documented in [docs/SETUP.md](docs/SETUP.md).
-
-### 1. Create Environment File
+### 1. Environment Configuration
+Copy `.env.example` to `.env` and set strong local credentials (never commit `.env`):
 ```powershell
 Copy-Item .env.example .env
 ```
-*(Update passwords and secrets inside `.env` before starting containers; never commit `.env`.)*
 
 ### 2. Start Local Infrastructure & Workers (Docker Compose)
 ```powershell
@@ -66,47 +46,53 @@ docker compose --env-file .env -f infrastructure/docker-compose.yml up -d
 docker compose --env-file .env -f infrastructure/docker-compose.yml ps
 ```
 
-### 3. Apply Database Migrations & Run Backend API
+### 3. Apply Migrations & Run Backend API
 ```powershell
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-alembic upgrade head
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 4. Run Local Celery Worker (When running outside Docker)
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-celery -A app.workers.celery_app:celery_app worker --loglevel=info --pool=solo
-```
-
-### 5. Run Frontend Web App
+### 4. Run Frontend Web App
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-### 6. Run Automated Test Suites
+### 5. Run Automated Tests
 ```powershell
-# Backend (from backend/)
+# Backend unit/API/security suite (isolated from live Redis)
+cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 
-# Frontend (from frontend/)
-npm test
+# Backend full suite including live PostgreSQL + SILO + Redis + Celery worker
+$env:CLOUDVAULT_RUN_LIVE_INFRA_TESTS="1"; $env:MINIO_LIVE_TEST="1"; .\.venv\Scripts\python.exe -m pytest -v
+
+# Frontend Vitest, TypeScript check, and production build
+cd ..\frontend
+npm test -- --run
 npm run typecheck
 npm run build
 ```
 
 ---
 
-## Local URLs
+## Deployment & Documentation
 
-- **Frontend Web App:** `http://localhost:5173`
-- **Backend Health Check:** `http://localhost:8000/api/v1/health`
-- **Backend Swagger Docs (`development` mode):** `http://localhost:8000/docs`
-- **MinIO Console:** `http://localhost:9001`
-- **MinIO S3 API (`cloudvault-private`):** `http://localhost:9000`
+- **Production Deployment Guide:** [docs/PRODUCTION_DEPLOYMENT_GUIDE.md](docs/PRODUCTION_DEPLOYMENT_GUIDE.md) (`infrastructure/docker-compose.prod.yml`, `.env.production.example`, `frontend/Dockerfile`, `backend/Dockerfile`)
+- **Final Project Status:** [docs/FINAL_PROJECT_STATUS.md](docs/FINAL_PROJECT_STATUS.md)
+- **Final Delivery Report:** [docs/CLOUDVAULT_FINAL_DELIVERY_REPORT.md](docs/CLOUDVAULT_FINAL_DELIVERY_REPORT.md)
+- **Security Review:** [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) & [SECURITY.md](SECURITY.md)
+- **Final Test Report:** [docs/FINAL_TEST_REPORT.md](docs/FINAL_TEST_REPORT.md)
+- **Operations Runbook:** [docs/OPERATIONS_RUNBOOK.md](docs/OPERATIONS_RUNBOOK.md)
+- **AWS Migration Blueprints:** [docs/AWS_ARCHITECTURE.md](docs/AWS_ARCHITECTURE.md) · [docs/AWS_DEPLOYMENT_PLAN.md](docs/AWS_DEPLOYMENT_PLAN.md) · [docs/AWS_COST_CONSIDERATIONS.md](docs/AWS_COST_CONSIDERATIONS.md)
+
+---
+
+## Known Limitations
+
+- **ClamAV Optional & Disabled by Default:** `CLAMAV_ENABLED=false` in default local configuration; files honestly report `scan_status="unavailable"` unless ClamAV is enabled (`--profile malware-scan`).
+- **In-Memory Rate Limiting:** Sliding-window counters are per-process; multi-replica production requires backing rate limiters with Redis.
+- **Commercial Licensing for Local Storage:** Evaluate `pgsty/silo` licensing before any commercial deployment; Amazon S3 is recommended for production.
+- **Cloud Hosting:** Production Docker and AWS SAM manifests are prepared, while live cloud provisioning requires owner credentials and billing approval.

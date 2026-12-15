@@ -1,0 +1,77 @@
+# ==============================================================================
+# CloudVault — Render Blueprint (₹0 / $0 Zero-AWS Free-Tier Architecture)
+# Frontend: Cloudflare Pages (https://<project>.pages.dev)
+# PostgreSQL: Neon Free PostgreSQL (persistent, no credit card required)
+# Redis: Upstash Free Redis (rediss:// TLS, no credit card required)
+# Private Object Storage: Backblaze B2 Free 10 GB private bucket (no CC)
+# Backend + Worker: Render Free Web Service running Uvicorn + embedded single-
+# concurrency Celery worker via /app/scripts/start-render.sh (or upgrade to
+# paid Starter services for always-on + dedicated Celery Worker / Beat).
+# ==============================================================================
+
+services:
+  - type: web
+    name: cloudvault-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /api/v1/health
+    dockerCommand: /app/scripts/start-render.sh
+    envVars:
+      - key: APP_NAME
+        value: CloudVault
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_DESTINATION
+        value: stdout
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: RUN_EMBEDDED_CELERY_WORKER
+        value: "true"
+      - key: CELERY_TASK_ALWAYS_EAGER
+        value: "false"
+      - key: CELERY_REDIS_SOCKET_TIMEOUT
+        value: "5.0"
+      - key: CELERY_BROKER_CONNECT_TIMEOUT
+        value: "3.0"
+      - key: STORAGE_BACKEND
+        value: minio
+      - key: MINIO_USE_SSL
+        value: "true"
+      - key: IDENTITY_PROVIDER
+        value: local
+      - key: TASK_DISPATCH_BACKEND
+        value: celery
+      - key: CLAMAV_ENABLED
+        value: "false"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CELERY_BROKER_URL
+        sync: false
+      - key: CELERY_RESULT_BACKEND
+        sync: false
+      - key: MINIO_ENDPOINT
+        sync: false
+      - key: MINIO_PUBLIC_ENDPOINT
+        sync: false
+      - key: MINIO_REGION
+        sync: false
+      - key: MINIO_BUCKET_NAME
+        sync: false
+      - key: MINIO_APP_ACCESS_KEY
+        sync: false
+      - key: MINIO_APP_SECRET_KEY
+        sync: false

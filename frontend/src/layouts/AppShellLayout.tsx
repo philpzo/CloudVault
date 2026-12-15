@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModuleNoticeBanner } from "@/components/layout/ModuleNoticeBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopNav } from "@/components/layout/TopNav";
@@ -15,19 +15,19 @@ import { formatBytes } from "@/utils/format";
 const routeMetadata: Record<string, { title: string; subtitle: string }> = {
   "/app": {
     title: "Dashboard",
-    subtitle: "Authenticated workspace overview, quota allocation, and API telemetry",
+    subtitle: "Authenticated workspace overview, quota allocation, and live API telemetry",
   },
   "/app/files": {
     title: "Files",
-    subtitle: "Encrypted object workspace toolbar, filters, and grid/list views",
+    subtitle: "Encrypted object workspace, filters, uploads, and background scan status",
   },
   "/app/folders": {
     title: "Folders",
-    subtitle: "Hierarchical folder organization and access policy overview",
+    subtitle: "Hierarchical folder organization and zero-trust access boundaries",
   },
   "/app/sharing": {
     title: "Sharing",
-    subtitle: "Expiring and revocable share link controls",
+    subtitle: "Expiring, recipient-restricted, and immediately revocable share links",
   },
   "/app/activity": {
     title: "Activity",
@@ -35,16 +35,15 @@ const routeMetadata: Record<string, { title: string; subtitle: string }> = {
   },
   "/app/security": {
     title: "Security",
-    subtitle: "Zero-trust posture, active JWT/refresh session governance, and roadmap",
+    subtitle: "Zero-trust posture and active JWT/refresh session governance",
   },
 };
 
 export interface AppShellContext {
   user: UserProfile;
-  showPreviewData: boolean;
-  openModuleDialog: (actionName: string, targetModule?: string) => void;
   healthState: ReturnType<typeof useHealthStatus>["state"];
   healthData: ReturnType<typeof useHealthStatus>["data"];
+  dbHealth: ReturnType<typeof useHealthStatus>["dbHealth"];
   refreshHealth: ReturnType<typeof useHealthStatus>["refresh"];
 }
 
@@ -53,25 +52,21 @@ export function AppShellLayout() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { isMobileOpen, openMobile, closeMobile } = useSidebar();
-  const { state: healthState, data: healthData, refresh: refreshHealth } = useHealthStatus();
+  const {
+    state: healthState,
+    data: healthData,
+    dbHealth,
+    refresh: refreshHealth,
+  } = useHealthStatus();
 
-  const [showPreviewData, setShowPreviewData] = useState(false);
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [pendingAction, setPendingAction] = useState<{
-    actionName: string;
-    targetModule: string;
-  } | null>(null);
 
   if (!user) return null;
 
   const meta = routeMetadata[location.pathname] ?? {
     title: "CloudVault Workspace",
-    subtitle: "Zero-trust cloud file storage foundation",
-  };
-
-  const openModuleDialog = (actionName: string, targetModule = "Module 3+") => {
-    setPendingAction({ actionName, targetModule });
+    subtitle: "Zero-trust cloud file storage and sharing",
   };
 
   async function handleLogout() {
@@ -82,6 +77,15 @@ export function AppShellLayout() {
     } finally {
       setIsLoggingOut(false);
     }
+  }
+
+  function handleGlobalSearch(query: string) {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      navigate("/app/files");
+      return;
+    }
+    navigate(`/app/files?search=${encodeURIComponent(trimmed)}`);
   }
 
   return (
@@ -97,24 +101,21 @@ export function AppShellLayout() {
           healthState={healthState}
           onRefreshHealth={() => void refreshHealth()}
           onOpenProfileModal={() => setProfileDialogOpen(true)}
+          onGlobalSearch={handleGlobalSearch}
           onLogout={() => void handleLogout()}
           isLoggingOut={isLoggingOut}
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <ModuleNoticeBanner
-            showPreviewData={showPreviewData}
-            onTogglePreviewData={() => setShowPreviewData((prev) => !prev)}
-          />
+          <ModuleNoticeBanner />
 
           <Outlet
             context={
               {
                 user,
-                showPreviewData,
-                openModuleDialog,
                 healthState,
                 healthData,
+                dbHealth,
                 refreshHealth,
               } satisfies AppShellContext
             }
@@ -125,10 +126,15 @@ export function AppShellLayout() {
       <Dialog
         open={profileDialogOpen}
         onClose={() => setProfileDialogOpen(false)}
-        title="Authenticated Account Profile"
+        title="Account & Session Profile"
         description="Verified from GET /api/v1/auth/me with in-memory JWT & HttpOnly refresh cookie."
         footer={
           <div className="flex items-center gap-2">
+            <Link to="/app/security" onClick={() => setProfileDialogOpen(false)}>
+              <Button size="sm" variant="outline">
+                Security &amp; Sessions
+              </Button>
+            </Link>
             <Button
               size="sm"
               variant="outline"
@@ -152,37 +158,26 @@ export function AppShellLayout() {
             <Badge variant="success">{user.account_status}</Badge>
           </div>
           <div className="space-y-1.5 rounded-lg border border-vault-border bg-white p-3 text-xs">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-vault-muted">User UUID</span>
-              <span className="font-mono text-navy-900">{user.id}</span>
+              <span className="truncate font-mono text-navy-900">{user.id}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-vault-muted">Allocated Quota</span>
               <span className="font-medium text-navy-900">
                 {user.storage_quota
                   ? `${formatBytes(user.storage_quota.used_storage_bytes)} / ${formatBytes(user.storage_quota.max_storage_bytes)}`
-                  : "Pending"}
+                  : "Unavailable"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-vault-muted">Account Created</span>
+              <span className="font-medium text-navy-900">
+                {new Date(user.created_at).toLocaleDateString()}
               </span>
             </div>
           </div>
         </div>
-      </Dialog>
-
-      <Dialog
-        open={pendingAction !== null}
-        onClose={() => setPendingAction(null)}
-        title={pendingAction ? `${pendingAction.actionName} — Available in ${pendingAction.targetModule}` : ""}
-        description="Authentication and MinIO object uploads are live in Module 3; folders and sharing activate in Module 4+."
-        footer={
-          <Button size="sm" onClick={() => setPendingAction(null)}>
-            Close
-          </Button>
-        }
-      >
-        <p className="text-sm leading-relaxed text-vault-body">
-          Your session is authenticated as <span className="font-semibold text-navy-900">{user.email}</span>.
-          Folder hierarchies and expiring share tokens will be wired to your private objects in upcoming modules.
-        </p>
       </Dialog>
     </div>
   );

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/routes/AppRouter";
+import type { FileRecordItem } from "@/types/api";
 
 const MOCK_USER = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -31,7 +32,7 @@ describe("CloudVault Module 8 Background Processing & Malware Scan Status UI", (
 
   it("displays processing status, scan status, error details, and retries failed jobs", async () => {
     const user = userEvent.setup();
-    let filesState = [
+    let filesState: FileRecordItem[] = [
       {
         id: "f-failed",
         folder_id: null,
