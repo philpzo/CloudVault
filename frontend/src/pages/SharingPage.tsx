@@ -29,14 +29,14 @@ import {
   listShares,
   revokeShareLink,
 } from "@/services/shareService";
-import type { ShareRecordItem } from "@/types/api";
+import type { ShareItemV2 } from "@/types/api";
 import { cn } from "@/utils/cn";
 import { formatBytes } from "@/utils/format";
 
 type ShareFilter = "all" | "active" | "expired" | "revoked";
 
 const STATUS_BADGE_MAP: Record<
-  ShareRecordItem["status"],
+  ShareItemV2["status"],
   { label: string; variant: "success" | "neutral" | "danger" }
 > = {
   active: { label: "Active", variant: "success" },
@@ -46,13 +46,13 @@ const STATUS_BADGE_MAP: Record<
 
 export function SharingPage() {
   const { accessToken } = useAuth();
-  const [shares, setShares] = useState<ShareRecordItem[]>([]);
+  const [shares, setShares] = useState<ShareItemV2[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ShareFilter>("all");
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [detailShare, setDetailShare] = useState<ShareRecordItem | null>(null);
+  const [detailShare, setDetailShare] = useState<ShareItemV2 | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   const loadShares = useCallback(
@@ -101,7 +101,7 @@ export function SharingPage() {
     return shares.filter((s) => s.status === filter);
   }, [shares, filter]);
 
-  async function handleInspectDetail(share: ShareRecordItem) {
+  async function handleInspectDetail(share: ShareItemV2) {
     if (!accessToken) return;
     try {
       const fresh = await getShareDetail(accessToken, share.id);
@@ -253,9 +253,20 @@ export function SharingPage() {
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-sm font-semibold text-navy-900">
-                        {share.filename}
+                        {share.resource_name || share.filename}
                       </span>
                       <Badge variant={badge.variant}>{badge.label}</Badge>
+                      <Badge variant={share.permission_mode === "view_only" ? "warning" : "neutral"}>
+                        {share.permission_mode === "view_only"
+                          ? `View Only (${share.view_duration_minutes ?? 15}m)`
+                          : "View & Download"}
+                      </Badge>
+                      {share.resource_type === "folder" ? (
+                        <Badge variant="neutral">Folder</Badge>
+                      ) : null}
+                      {share.invitation_status === "pending_verification" ? (
+                        <Badge variant="warning">Pending Email Verification</Badge>
+                      ) : null}
                       {share.recipient_email ? (
                         <Badge variant="accent" className="gap-1">
                           <Mail className="h-3 w-3" />
@@ -350,6 +361,14 @@ export function SharingPage() {
                   ? new Date(detailShare.last_accessed_at).toLocaleString()
                   : "Never"}
               </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-vault-muted">Permission Mode</span>
+              <Badge variant={detailShare.permission_mode === "view_only" ? "warning" : "accent"}>
+                {detailShare.permission_mode === "view_only"
+                  ? `View Only (${detailShare.view_duration_minutes ?? 15}m window)`
+                  : "View & Download"}
+              </Badge>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">Recipient Restriction</span>

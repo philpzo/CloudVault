@@ -7,6 +7,7 @@ import {
   FolderPlus,
   Home,
   Pencil,
+  Share2,
   Trash2,
 } from "lucide-react";
 import { FileActionsMenu } from "@/components/files/FileActionsMenu";
@@ -75,6 +76,7 @@ export function FoldersPage() {
   // File modals
   const [detailFile, setDetailFile] = useState<FileRecordItem | null>(null);
   const [shareFile, setShareFile] = useState<FileRecordItem | null>(null);
+  const [shareFolder, setShareFolder] = useState<FolderSummary | null>(null);
   const [renameFile, setRenameFile] = useState<FileRecordItem | null>(null);
   const [moveFile, setMoveFile] = useState<FileRecordItem | null>(null);
   const [deleteFileTarget, setDeleteFileTarget] = useState<FileRecordItem | null>(null);
@@ -366,6 +368,15 @@ export function FoldersPage() {
                         </button>
 
                         <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setShareFolder(folder)}
+                            aria-label={`Share folder ${folder.name}`}
+                            title="Share folder"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded text-vault-muted hover:bg-electric-50 hover:text-electric-600"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -698,12 +709,16 @@ export function FoldersPage() {
             }}
           />
           <CreateShareDialog
-            open={shareFile !== null}
+            open={shareFile !== null || shareFolder !== null}
             accessToken={accessToken}
             initialFile={shareFile}
-            onClose={() => setShareFile(null)}
+            initialFolder={shareFolder}
+            onClose={() => {
+              setShareFile(null);
+              setShareFolder(null);
+            }}
             onShareCreated={(created) => {
-              setActionNotice(`Created share link for "${created.share.filename}".`);
+              setActionNotice(`Created share link for "${created.share.resource_name}".`);
             }}
           />
         </>

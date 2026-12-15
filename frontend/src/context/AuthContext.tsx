@@ -9,13 +9,19 @@ import {
 } from "react";
 import { getCsrfToken } from "@/services/apiClient";
 import {
+  completeGoogleOAuth,
   fetchCurrentUser,
   loginAccount,
   logoutAccount,
   refreshAccessSession,
   registerAccount,
 } from "@/services/authService";
-import type { LoginPayload, RegisterPayload, UserProfile } from "@/types/api";
+import type {
+  GoogleAuthTokenResponse,
+  LoginPayload,
+  RegisterPayload,
+  UserProfile,
+} from "@/types/api";
 
 export interface AuthContextValue {
   user: UserProfile | null;
@@ -24,6 +30,7 @@ export interface AuthContextValue {
   isInitializing: boolean;
   login: (payload: LoginPayload) => Promise<UserProfile>;
   register: (payload: RegisterPayload) => Promise<UserProfile>;
+  completeGoogleLogin: (code: string, state: string) => Promise<GoogleAuthTokenResponse>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<string | null>;
   reloadProfile: () => Promise<void>;
@@ -128,6 +135,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refreshSession, scheduleSilentRefresh],
   );
 
+  const completeGoogleLogin = useCallback(
+    async (code: string, state: string): Promise<GoogleAuthTokenResponse> => {
+      const response = await completeGoogleOAuth(code, state);
+      setAccessToken(response.access_token);
+      setUser(response.user);
+      scheduleSilentRefresh(response.expires_in, refreshSession);
+      return response;
+    },
+    [refreshSession, scheduleSilentRefresh],
+  );
+
   const logout = useCallback(async (): Promise<void> => {
     try {
       await logoutAccount();
@@ -150,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInitializing,
       login,
       register,
+      completeGoogleLogin,
       logout,
       refreshSession,
       reloadProfile,
@@ -160,6 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInitializing,
       login,
       register,
+      completeGoogleLogin,
       logout,
       refreshSession,
       reloadProfile,

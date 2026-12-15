@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Lock, Mail, User } from "lucide-react";
+import { GoogleContinueButton } from "@/components/auth/GoogleContinueButton";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -21,7 +22,24 @@ function validatePasswordClient(password: string): string | undefined {
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { register, isAuthenticated, isInitializing } = useAuth();
+  const locationState = location.state as {
+    from?: string | { pathname?: string };
+  } | null;
+  const rawFrom = locationState?.from;
+  const candidateFrom =
+    typeof rawFrom === "string"
+      ? rawFrom
+      : typeof rawFrom === "object" && rawFrom !== null
+        ? rawFrom.pathname
+        : undefined;
+  const redirectTarget =
+    candidateFrom &&
+    candidateFrom.startsWith("/") &&
+    !candidateFrom.startsWith("//")
+      ? candidateFrom
+      : "/app";
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -37,7 +55,7 @@ export function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isInitializing && isAuthenticated) {
-    return <Navigate to="/app" replace />;
+    return <Navigate to={redirectTarget} replace />;
   }
 
   function validateForm(): boolean {
@@ -80,8 +98,9 @@ export function RegisterPage() {
         full_name: fullName.trim(),
         email: email.trim(),
         password,
+        confirm_password: confirmPassword,
       });
-      navigate("/app", { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.details && error.details.length > 0) {
@@ -127,6 +146,16 @@ export function RegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            <div className="mb-4 space-y-3">
+              <GoogleContinueButton nextPath={redirectTarget} />
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-vault-border" />
+                <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-vault-muted">
+                  or continue with email
+                </span>
+                <div className="flex-grow border-t border-vault-border" />
+              </div>
+            </div>
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {serverError ? (
                 <div
@@ -207,6 +236,7 @@ export function RegisterPage() {
               Already have an account?{" "}
               <Link
                 to="/login"
+                state={location.state}
                 className="font-semibold text-electric-600 hover:text-electric-700"
               >
                 Sign in

@@ -12,6 +12,7 @@ from app.core.security import normalize_email
 from app.models.file_record import FileRecord
 from app.models.folder import Folder
 from app.models.resource_permission import ResourcePermission
+from app.models.share import Share, ShareRecipientSession
 from app.models.user import User
 from app.services.security_log_service import record_security_event
 
@@ -58,6 +59,129 @@ def _find_active_grants(
     ]
 
 
+def get_ancestor_folder_ids(
+    db: Session, start_folder_id: uuid.UUID | None
+) -> list[uuid.UUID]:
+    """Walk folder parents bottom-up with cycle protection and return ordered folder IDs."""
+    ancestors: list[uuid.UUID] = []
+    visited: set[uuid.UUID] = set()
+    current_id = start_folder_id
+    while current_id is not None and current_id not in visited:
+        visited.add(current_id)
+        ancestors.append(current_id)
+        current_id = db.scalar(select(Folder.parent_id).where(Folder.id == current_id))
+    return ancestors
+
+
+def _find_inherited_grants(
+    db: Session,
+    *,
+    grantee_user_id: uuid.UUID,
+    resource_type: ResourceType,
+    resource_id: uuid.UUID,
+    ancestor_folder_ids: list[uuid.UUID],
+) -> list[ResourcePermission]:
+    grants = _find_active_grants(
+        db,
+        grantee_user_id=grantee_user_id,
+        resource_type=resource_type,
+        resource_id=resource_id,
+    )
+    for folder_id in ancestor_folder_ids:
+        grants.extend(
+            _find_active_grants(
+                db,
+                grantee_user_id=grantee_user_id,
+                resource_type=ResourceType.FOLDER,
+                resource_id=folder_id,
+            )
+        )
+    return grants
+
+
+def _evaluate_recipient_shares(
+    db: Session,
+    *,
+    actor: User,
+    target_file_id: uuid.UUID | None,
+    ancestor_folder_ids: list[uuid.UUID],
+    action: PermissionAction,
+) -> tuple[bool, bool, str | None]:
+    """Evaluate active recipient shares (direct or via folder inheritance).
+
+    Returns (allowed, view_only_or_expired_denied, detail_message).
+    """
+    now = _utc_now()
+    actor_email = normalize_email(actor.email)
+
+    candidate_shares: list[Share] = []
+    if target_file_id is not None:
+        candidate_shares.extend(
+            db.scalars(
+                select(Share).where(
+                    Share.file_id == target_file_id,
+                    Share.revoked_at.is_(None),
+                    Share.status == "active",
+                    Share.invitation_status.in_(("active", "accepted")),
+                    (Share.recipient_user_id == actor.id)
+                    | (Share.recipient_email == actor_email),
+                )
+            )
+        )
+    if ancestor_folder_ids:
+        candidate_shares.extend(
+            db.scalars(
+                select(Share).where(
+                    Share.folder_id.in_(ancestor_folder_ids),
+                    Share.revoked_at.is_(None),
+                    Share.status == "active",
+                    Share.invitation_status.in_(("active", "accepted")),
+                    (Share.recipient_user_id == actor.id)
+                    | (Share.recipient_email == actor_email),
+                )
+            )
+        )
+
+    active_shares = [
+        share for share in candidate_shares if _ensure_utc(share.expires_at) > now
+    ]
+    if not active_shares:
+        return False, False, None
+
+    if action not in {PermissionAction.READ, PermissionAction.DOWNLOAD}:
+        return False, True, f"Shared recipients cannot '{action.value}' this resource."
+
+    saw_view_only = False
+    saw_expired_session = False
+    recipient_key = f"user:{actor.id}"
+
+    for share in active_shares:
+        if share.permission_mode == "view_and_download" and share.allow_download:
+            return True, False, None
+
+        # Validate per-recipient view_only session expiry if already opened.
+        session = db.scalar(
+            select(ShareRecipientSession).where(
+                ShareRecipientSession.share_id == share.id,
+                ShareRecipientSession.recipient_key == recipient_key,
+            )
+        )
+        if session is not None and _ensure_utc(session.view_expires_at) <= now:
+            saw_expired_session = True
+            continue
+        saw_view_only = True
+
+    if saw_view_only:
+        if action == PermissionAction.READ:
+            return True, False, None
+        return False, True, "View-only access does not permit downloading this file."
+
+    if saw_expired_session:
+        return False, True, "This viewing session has expired."
+
+    return False, False, None
+
+
 def authorize_file_action(
     db: Session,
     *,
@@ -89,64 +213,94 @@ def authorize_file_action(
     is_owner = record.owner_id == actor.id
 
     if not is_owner:
-        grants = _find_active_grants(
+        ancestor_folder_ids = get_ancestor_folder_ids(db, record.folder_id)
+        grants = _find_inherited_grants(
             db,
             grantee_user_id=actor.id,
             resource_type=ResourceType.FILE,
             resource_id=record.id,
+            ancestor_folder_ids=ancestor_folder_ids,
         )
-        if not grants:
-            record_security_event(
-                db,
-                user_id=actor.id,
-                action=f"file_{action.value}_denied",
-                outcome="denied",
-                detail=f"Unauthorized '{action.value}' attempt on file {record.id}.",
-                ip_address=ip_address,
-                track_suspicious=True,
-            )
-            # Return 404 to prevent IDOR existence enumeration by unrelated users.
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="File was not found.",
-            )
-
-        if record.status not in allowed_states:
-            record_security_event(
-                db,
-                user_id=actor.id,
-                action=f"file_{action.value}_denied",
-                outcome="denied",
-                detail=f"Denied '{action.value}' on file {record.id} in state '{record.status}'.",
-                file_id=record.id,
-                ip_address=ip_address,
-                track_suspicious=True,
-            )
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND
-                if record.status == "deleted"
-                else status.HTTP_409_CONFLICT,
-                detail="File is not available for this operation.",
-            )
-
         permitted_actions = {grant.action for grant in grants}
-        if action.value not in permitted_actions:
+        if action.value in permitted_actions:
+            if record.status not in allowed_states:
+                record_security_event(
+                    db,
+                    user_id=actor.id,
+                    action=f"file_{action.value}_denied",
+                    outcome="denied",
+                    detail=f"Denied '{action.value}' on file {record.id} in state '{record.status}'.",
+                    file_id=record.id,
+                    ip_address=ip_address,
+                    track_suspicious=True,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND
+                    if record.status == "deleted"
+                    else status.HTTP_409_CONFLICT,
+                    detail="File is not available for this operation.",
+                )
+            return record
+
+        share_allowed, share_denied_specific, share_detail = _evaluate_recipient_shares(
+            db,
+            actor=actor,
+            target_file_id=record.id,
+            ancestor_folder_ids=ancestor_folder_ids,
+            action=action,
+        )
+        if share_allowed:
+            if record.status not in allowed_states:
+                record_security_event(
+                    db,
+                    user_id=actor.id,
+                    action=f"file_{action.value}_denied",
+                    outcome="denied",
+                    detail=f"Denied '{action.value}' on shared file {record.id} in state '{record.status}'.",
+                    file_id=record.id,
+                    ip_address=ip_address,
+                    track_suspicious=True,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND
+                    if record.status == "deleted"
+                    else status.HTTP_409_CONFLICT,
+                    detail="File is not available for this operation.",
+                )
+            return record
+
+        if grants or share_denied_specific:
             record_security_event(
                 db,
                 user_id=actor.id,
                 action=f"file_{action.value}_denied",
                 outcome="denied",
-                detail=f"Insufficient permission for '{action.value}' on shared file {record.id}.",
+                detail=share_detail
+                or f"Insufficient permission for '{action.value}' on shared file {record.id}.",
                 file_id=record.id,
                 ip_address=ip_address,
                 track_suspicious=True,
             )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"You do not have '{action.value}' permission for this file.",
+                detail=share_detail
+                or f"You do not have '{action.value}' permission for this file.",
             )
 
-        return record
+        record_security_event(
+            db,
+            user_id=actor.id,
+            action=f"file_{action.value}_denied",
+            outcome="denied",
+            detail=f"Unauthorized '{action.value}' attempt on file {record.id}.",
+            ip_address=ip_address,
+            track_suspicious=True,
+        )
+        # Return 404 to prevent IDOR existence enumeration by unrelated users.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File was not found.",
+        )
 
     # Owner state validation
     if record.status not in allowed_states:
@@ -203,43 +357,60 @@ def authorize_folder_action(
     if folder.owner_id == actor.id:
         return folder
 
-    grants = _find_active_grants(
-        db,
-        grantee_user_id=actor.id,
-        resource_type=ResourceType.FOLDER,
-        resource_id=folder.id,
-    )
-    if not grants:
-        record_security_event(
-            db,
-            user_id=actor.id,
-            action=f"folder_{action.value}_denied",
-            outcome="denied",
-            detail=f"Unauthorized '{action.value}' attempt on folder {folder.id}.",
-            ip_address=ip_address,
-            track_suspicious=True,
+    ancestor_folder_ids = get_ancestor_folder_ids(db, folder.id)
+    grants: list[ResourcePermission] = []
+    for fid in ancestor_folder_ids:
+        grants.extend(
+            _find_active_grants(
+                db,
+                grantee_user_id=actor.id,
+                resource_type=ResourceType.FOLDER,
+                resource_id=fid,
+            )
         )
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Folder was not found.",
-        )
+    if action.value in {grant.action for grant in grants}:
+        return folder
 
-    if action.value not in {grant.action for grant in grants}:
+    share_allowed, share_denied_specific, share_detail = _evaluate_recipient_shares(
+        db,
+        actor=actor,
+        target_file_id=None,
+        ancestor_folder_ids=ancestor_folder_ids,
+        action=action,
+    )
+    if share_allowed:
+        return folder
+
+    if grants or share_denied_specific:
         record_security_event(
             db,
             user_id=actor.id,
             action=f"folder_{action.value}_denied",
             outcome="denied",
-            detail=f"Insufficient permission for '{action.value}' on folder {folder.id}.",
+            detail=share_detail
+            or f"Insufficient permission for '{action.value}' on folder {folder.id}.",
             ip_address=ip_address,
             track_suspicious=True,
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"You do not have '{action.value}' permission for this folder.",
+            detail=share_detail
+            or f"You do not have '{action.value}' permission for this folder.",
         )
 
-    return folder
+    record_security_event(
+        db,
+        user_id=actor.id,
+        action=f"folder_{action.value}_denied",
+        outcome="denied",
+        detail=f"Unauthorized '{action.value}' attempt on folder {folder.id}.",
+        ip_address=ip_address,
+        track_suspicious=True,
+    )
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Folder was not found.",
+    )
 
 
 def grant_file_permission(

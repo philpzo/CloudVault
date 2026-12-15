@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   FileText,
   FolderKanban,
+  Inbox,
   LayoutDashboard,
   Lock,
   Share2,
@@ -26,6 +27,7 @@ export const APP_NAV_ITEMS: NavItem[] = [
   { label: "Files", to: "/app/files", icon: FileText },
   { label: "Folders", to: "/app/folders", icon: FolderKanban },
   { label: "Sharing", to: "/app/sharing", icon: Share2 },
+  { label: "Shared with Me", to: "/app/shared-with-me", icon: Inbox },
   { label: "Activity", to: "/app/activity", icon: Activity },
   { label: "Security", to: "/app/security", icon: ShieldCheck },
 ];

@@ -18,9 +18,16 @@ from app.core.security import (
     password_needs_rehash,
     verify_password,
 )
+from app.models.auth_tokens import AuthActionToken, UserIdentity
 from app.models.refresh_session import RefreshSession
+from app.models.share import Share
 from app.models.storage_quota import StorageQuota
 from app.models.user import User
+from app.schemas.auth import UserResponse
+from app.services.email_service import (
+    send_password_reset_email,
+    send_verification_email,
+)
 from app.services.security_log_service import record_security_event
 
 # Precomputed Argon2id dummy hash used to equalize timing when email does not exist.
@@ -76,6 +83,106 @@ def _issue_session_tokens(
     )
 
 
+def issue_session_for_user(
+    *,
+    db: Session,
+    user: User,
+    settings: Settings,
+) -> IssuedAuthSession:
+    """Public wrapper to issue access and rotating refresh tokens for a verified user."""
+    return _issue_session_tokens(db=db, user=user, settings=settings)
+
+
+def to_user_response(db: Session, user: User) -> UserResponse:
+    """Serialize a User ORM object including verified status and linked auth providers."""
+    linked = list(
+        db.scalars(
+            select(UserIdentity.provider)
+            .where(UserIdentity.user_id == user.id)
+            .order_by(UserIdentity.provider.asc())
+        )
+    )
+    providers: list[str] = []
+    if user.password_hash is not None:
+        providers.append("password")
+    for provider in linked:
+        if provider not in providers:
+            providers.append(provider)
+
+    base = UserResponse.model_validate(user)
+    return base.model_copy(
+        update={
+            "email_verified": bool(user.email_verified),
+            "has_password": bool(user.password_hash),
+            "auth_providers": providers,
+        }
+    )
+
+
+def activate_recipient_shares_for_user(
+    *,
+    db: Session,
+    user: User,
+    activate_pending_verification: bool,
+) -> int:
+    """Attach recipient shares matching the user's normalized email and optionally activate pending invites."""
+    normalized = normalize_email(user.email)
+    shares = list(
+        db.scalars(
+            select(Share).where(
+                Share.recipient_email == normalized,
+                Share.revoked_at.is_(None),
+            )
+        )
+    )
+    updated_count = 0
+    for share in shares:
+        changed = False
+        if share.recipient_user_id is None:
+            share.recipient_user_id = user.id
+            changed = True
+        if activate_pending_verification and share.invitation_status == "pending_verification":
+            share.invitation_status = "active"
+            changed = True
+        if changed:
+            updated_count += 1
+    if updated_count > 0:
+        db.flush()
+    return updated_count
+
+
+def _create_auth_action_token(
+    *,
+    db: Session,
+    user: User,
+    purpose: str,
+    expires_minutes: int,
+) -> str:
+    """Invalidate prior unused tokens for (user, purpose) and store a single-use hashed token."""
+    now = _utc_now()
+    db.execute(
+        update(AuthActionToken)
+        .where(
+            AuthActionToken.user_id == user.id,
+            AuthActionToken.purpose == purpose,
+            AuthActionToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+    raw_token = generate_opaque_token()
+    db.add(
+        AuthActionToken(
+            user_id=user.id,
+            purpose=purpose,
+            token_hash=hash_refresh_token(raw_token),
+            target_email=normalize_email(user.email),
+            expires_at=now + timedelta(minutes=expires_minutes),
+        )
+    )
+    db.flush()
+    return raw_token
+
+
 def register_user(
     *,
     db: Session,
@@ -100,6 +207,7 @@ def register_user(
         email=normalized,
         password_hash=hash_password(password),
         account_status="active",
+        email_verified=False,
     )
     db.add(user)
     db.flush()
@@ -112,6 +220,18 @@ def register_user(
     db.add(quota)
     db.flush()
 
+    activate_recipient_shares_for_user(
+        db=db,
+        user=user,
+        activate_pending_verification=False,
+    )
+    verify_token = _create_auth_action_token(
+        db=db,
+        user=user,
+        purpose="verify_email",
+        expires_minutes=settings.EMAIL_VERIFICATION_EXPIRE_MINUTES,
+    )
+
     # Load storage_quota eagerly before returning
     user.storage_quota = quota
     record_security_event(
@@ -123,7 +243,14 @@ def register_user(
         detail=f"Registered account ({user.email}).",
         ip_address=ip_address,
     )
-    return _issue_session_tokens(db=db, user=user, settings=settings)
+    issued = _issue_session_tokens(db=db, user=user, settings=settings)
+    send_verification_email(
+        settings=settings,
+        to_email=user.email,
+        full_name=user.full_name,
+        raw_token=verify_token,
+    )
+    return issued
 
 
 def authenticate_user(
@@ -166,18 +293,22 @@ def authenticate_user(
     )
     user = db.scalar(stmt)
 
-    if user is None:
+    if user is None or not user.password_hash:
         verify_password(password, _DUMMY_ARGON2_HASH)
         account_login_lockout.record_failure(
             lockout_key, settings.LOGIN_FAILURE_WINDOW_SECONDS
         )
         record_security_event(
-            None,
-            user_id=None,
+            db if user is not None else None,
+            user_id=user.id if user is not None else None,
             category="auth",
             action="login_failed",
             outcome="denied",
-            detail="Authentication failed for unrecognized email.",
+            detail=(
+                "Authentication failed for passwordless account."
+                if user is not None
+                else "Authentication failed for unrecognized email."
+            ),
             ip_address=ip_address,
             track_suspicious=True,
         )
@@ -215,6 +346,12 @@ def authenticate_user(
 
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
+
+    activate_recipient_shares_for_user(
+        db=db,
+        user=user,
+        activate_pending_verification=bool(user.email_verified),
+    )
 
     record_security_event(
         db,
@@ -320,3 +457,246 @@ def revoke_refresh_session(
             detail="User logged out and refresh session revoked.",
             ip_address=ip_address,
         )
+
+
+def request_email_verification(
+    *,
+    db: Session,
+    user: User,
+    settings: Settings,
+    ip_address: str | None = None,
+) -> bool:
+    """Issue a new email verification token and send verification email if unverified."""
+    if user.email_verified:
+        return False
+    raw_token = _create_auth_action_token(
+        db=db,
+        user=user,
+        purpose="verify_email",
+        expires_minutes=settings.EMAIL_VERIFICATION_EXPIRE_MINUTES,
+    )
+    record_security_event(
+        db,
+        user_id=user.id,
+        category="auth",
+        action="email_verification_requested",
+        outcome="success",
+        detail=f"Issued verification link for {user.email}.",
+        ip_address=ip_address,
+    )
+    db.commit()
+    send_verification_email(
+        settings=settings,
+        to_email=user.email,
+        full_name=user.full_name,
+        raw_token=raw_token,
+    )
+    return True
+
+
+def confirm_email_verification(
+    *,
+    db: Session,
+    raw_token: str,
+    ip_address: str | None = None,
+) -> User:
+    """Validate and consume single-use email verification token, activating pending invitations."""
+    now = _utc_now()
+    token_hash = hash_refresh_token(raw_token)
+    token_record = db.scalar(
+        select(AuthActionToken).where(
+            AuthActionToken.token_hash == token_hash,
+            AuthActionToken.purpose == "verify_email",
+        )
+    )
+    if (
+        token_record is None
+        or token_record.used_at is not None
+        or _ensure_utc(token_record.expires_at) <= now
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification link is invalid or has expired.",
+        )
+
+    user = db.scalar(
+        select(User)
+        .options(selectinload(User.storage_quota))
+        .where(User.id == token_record.user_id)
+    )
+    if user is None or user.account_status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found.",
+        )
+
+    token_record.used_at = now
+    user.email_verified = True
+    user.email_verified_at = user.email_verified_at or now
+    activate_recipient_shares_for_user(
+        db=db,
+        user=user,
+        activate_pending_verification=True,
+    )
+    record_security_event(
+        db,
+        user_id=user.id,
+        category="auth",
+        action="email_verified",
+        outcome="success",
+        detail=f"Verified email identity ({user.email}).",
+        ip_address=ip_address,
+    )
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def request_password_reset(
+    *,
+    db: Session,
+    email: str,
+    settings: Settings,
+    ip_address: str | None = None,
+) -> None:
+    """Issue a short-lived password reset token without revealing account existence."""
+    normalized = normalize_email(email)
+    user = db.scalar(select(User).where(User.email == normalized))
+    if user is None or user.account_status != "active":
+        return
+
+    raw_token = _create_auth_action_token(
+        db=db,
+        user=user,
+        purpose="reset_password",
+        expires_minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES,
+    )
+    record_security_event(
+        db,
+        user_id=user.id,
+        category="auth",
+        action="password_reset_requested",
+        outcome="success",
+        detail="Issued single-use password reset token.",
+        ip_address=ip_address,
+    )
+    db.commit()
+    send_password_reset_email(
+        settings=settings,
+        to_email=user.email,
+        full_name=user.full_name,
+        raw_token=raw_token,
+    )
+
+
+def reset_password_with_token(
+    *,
+    db: Session,
+    raw_token: str,
+    new_password: str,
+    ip_address: str | None = None,
+) -> None:
+    """Consume single-use reset token, update Argon2id password, and revoke active sessions."""
+    now = _utc_now()
+    token_hash = hash_refresh_token(raw_token)
+    token_record = db.scalar(
+        select(AuthActionToken).where(
+            AuthActionToken.token_hash == token_hash,
+            AuthActionToken.purpose == "reset_password",
+        )
+    )
+    if (
+        token_record is None
+        or token_record.used_at is not None
+        or _ensure_utc(token_record.expires_at) <= now
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password reset link is invalid or has expired.",
+        )
+
+    user = db.get(User, token_record.user_id)
+    if user is None or user.account_status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Account not found or inactive.",
+        )
+
+    token_record.used_at = now
+    user.password_hash = hash_password(new_password)
+    if not user.email_verified:
+        user.email_verified = True
+        user.email_verified_at = now
+    activate_recipient_shares_for_user(
+        db=db,
+        user=user,
+        activate_pending_verification=True,
+    )
+    db.execute(
+        update(RefreshSession)
+        .where(
+            RefreshSession.user_id == user.id,
+            RefreshSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+    account_login_lockout.clear(f"login:{normalize_email(user.email)}")
+    record_security_event(
+        db,
+        user_id=user.id,
+        category="auth",
+        action="password_reset_completed",
+        outcome="success",
+        detail="Password updated via reset token and active sessions revoked.",
+        ip_address=ip_address,
+    )
+    db.commit()
+
+
+def change_user_password(
+    *,
+    db: Session,
+    user: User,
+    current_password: str | None,
+    new_password: str,
+    ip_address: str | None = None,
+) -> None:
+    """Update password for an authenticated user and revoke existing refresh sessions."""
+    now = _utc_now()
+    if user.password_hash is not None:
+        if not current_password or not verify_password(current_password, user.password_hash):
+            record_security_event(
+                db,
+                user_id=user.id,
+                category="auth",
+                action="password_change_failed",
+                outcome="denied",
+                detail="Incorrect current password provided.",
+                ip_address=ip_address,
+            )
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Current password is incorrect.",
+            )
+
+    user.password_hash = hash_password(new_password)
+    db.execute(
+        update(RefreshSession)
+        .where(
+            RefreshSession.user_id == user.id,
+            RefreshSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+    account_login_lockout.clear(f"login:{normalize_email(user.email)}")
+    record_security_event(
+        db,
+        user_id=user.id,
+        category="auth",
+        action="password_changed",
+        outcome="success",
+        detail="User updated password and rotated refresh sessions.",
+        ip_address=ip_address,
+    )
+    db.commit()

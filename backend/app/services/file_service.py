@@ -915,12 +915,12 @@ def open_file_thumbnail_stream(
     file_id: uuid.UUID,
     ip_address: str | None = None,
 ):
-    """Authorize read access and return private thumbnail stream for verified images."""
+    """Authorize download/read capability and return private thumbnail stream for verified images."""
     record = authorize_file_action(
         db,
         actor=actor,
         file_id=file_id,
-        action=PermissionAction.READ,
+        action=PermissionAction.DOWNLOAD,
         allowed_states=("active", "quarantined"),
         ip_address=ip_address,
     )

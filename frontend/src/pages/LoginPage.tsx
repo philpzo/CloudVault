@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Lock, Mail } from "lucide-react";
+import { GoogleContinueButton } from "@/components/auth/GoogleContinueButton";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -9,7 +10,21 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/services/apiClient";
 
 interface LocationState {
-  from?: { pathname: string };
+  from?: string | { pathname?: string };
+}
+
+function resolveRedirectTarget(state: unknown): string {
+  const rawFrom = (state as LocationState | null)?.from;
+  const candidate =
+    typeof rawFrom === "string"
+      ? rawFrom
+      : typeof rawFrom === "object" && rawFrom !== null
+        ? rawFrom.pathname
+        : undefined;
+  if (candidate && candidate.startsWith("/") && !candidate.startsWith("//")) {
+    return candidate;
+  }
+  return "/app";
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,10 +40,10 @@ export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const destination = (location.state as LocationState | null)?.from?.pathname || "/app";
+  const destination = resolveRedirectTarget(location.state);
 
   if (!isInitializing && isAuthenticated) {
-    return <Navigate to="/app" replace />;
+    return <Navigate to={destination} replace />;
   }
 
   function validateForm(): boolean {
@@ -90,6 +105,16 @@ export function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            <div className="mb-4 space-y-3">
+              <GoogleContinueButton nextPath={destination} />
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-vault-border" />
+                <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-vault-muted">
+                  or continue with email
+                </span>
+                <div className="flex-grow border-t border-vault-border" />
+              </div>
+            </div>
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {serverError ? (
                 <div
@@ -127,6 +152,15 @@ export function LoginPage() {
                 required
               />
 
+              <div className="flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-medium text-electric-600 hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
               <Button
                 type="submit"
                 variant="primary"
@@ -143,6 +177,7 @@ export function LoginPage() {
               Need a CloudVault account?{" "}
               <Link
                 to="/register"
+                state={location.state}
                 className="font-semibold text-electric-600 hover:text-electric-700"
               >
                 Create an account

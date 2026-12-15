@@ -52,10 +52,27 @@ ALLOWED_FILE_RULES: dict[str, AllowedFileRule] = {
         canonical_mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         category="documents",
     ),
+    ".pptx": AllowedFileRule(
+        extension=".pptx",
+        allowed_mimes=frozenset(
+            {
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                "application/zip",
+            }
+        ),
+        canonical_mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        category="documents",
+    ),
     ".txt": AllowedFileRule(
         extension=".txt",
         allowed_mimes=frozenset({"text/plain"}),
         canonical_mime="text/plain",
+        category="documents",
+    ),
+    ".md": AllowedFileRule(
+        extension=".md",
+        allowed_mimes=frozenset({"text/markdown", "text/plain"}),
+        canonical_mime="text/markdown",
         category="documents",
     ),
     ".csv": AllowedFileRule(
@@ -99,6 +116,18 @@ ALLOWED_FILE_RULES: dict[str, AllowedFileRule] = {
         allowed_mimes=frozenset({"application/zip", "application/x-zip-compressed"}),
         canonical_mime="application/zip",
         category="archives",
+    ),
+    ".mp4": AllowedFileRule(
+        extension=".mp4",
+        allowed_mimes=frozenset({"video/mp4"}),
+        canonical_mime="video/mp4",
+        category="videos",
+    ),
+    ".webm": AllowedFileRule(
+        extension=".webm",
+        allowed_mimes=frozenset({"video/webm"}),
+        canonical_mime="video/webm",
+        category="videos",
     ),
 }
 
@@ -159,9 +188,13 @@ def verify_magic_bytes(extension: str, header_bytes: bytes) -> bool:
         return len(header_bytes) >= 12 and header_bytes[:4] == b"RIFF" and header_bytes[8:12] == b"WEBP"
     if ext == ".doc":
         return header_bytes.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")
-    if ext in {".docx", ".xlsx", ".zip"}:
+    if ext in {".docx", ".xlsx", ".pptx", ".zip"}:
         return header_bytes.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"))
-    if ext in {".txt", ".csv", ".json"}:
+    if ext == ".mp4":
+        return len(header_bytes) >= 12 and header_bytes[4:8] == b"ftyp"
+    if ext == ".webm":
+        return header_bytes.startswith(b"\x1a\x45\xdf\xa3")
+    if ext in {".txt", ".md", ".csv", ".json"}:
         if b"\x00" in header_bytes:
             return False
         # Reject common binary/HTML executable payloads disguised as plain text/CSV

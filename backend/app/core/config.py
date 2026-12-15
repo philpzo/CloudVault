@@ -117,6 +117,23 @@ class Settings(BaseSettings):
     API_RATE_LIMIT_WINDOW_SECONDS: int = 60
     MAX_API_REQUEST_BYTES: int = 1024 * 1024  # 1 MiB for JSON/API requests
 
+    # Phase 1 & 2 Upgrade: Google OAuth 2.0 / OIDC, Email Delivery, and View-Only Sessions
+    GOOGLE_CLIENT_ID: str | None = None
+    GOOGLE_CLIENT_SECRET: str | None = None
+    GOOGLE_REDIRECT_URI: str | None = None
+    FRONTEND_URL: str = "http://localhost:5173"
+
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM_EMAIL: str | None = None
+    SMTP_USE_TLS: bool = True
+
+    EMAIL_VERIFICATION_EXPIRE_MINUTES: int = 1440  # 24 hours
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 30
+    VIEW_ONLY_SESSION_MINUTES: int = 15
+
     @field_validator("CORS_ORIGINS", "ALLOWED_HOSTS", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str]:

@@ -1,19 +1,26 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AlertCircle, Check, Copy, Link2 } from "lucide-react";
+import { AlertCircle, Check, Copy, Download, Eye, Link2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { ApiError } from "@/services/apiClient";
 import { fetchUserFiles } from "@/services/fileService";
+import { listFolders } from "@/services/folderService";
 import { createShareLink } from "@/services/shareService";
-import type { CreateShareResponse, FileRecordItem } from "@/types/api";
+import type {
+  FileRecordItem,
+  FolderSummary,
+  ShareCreateResponseV2,
+  SharePermissionMode,
+} from "@/types/api";
 
 interface CreateShareDialogProps {
   open: boolean;
   accessToken: string;
   initialFile?: FileRecordItem | null;
+  initialFolder?: FolderSummary | null;
   onClose: () => void;
-  onShareCreated: (created: CreateShareResponse) => void;
+  onShareCreated: (created: ShareCreateResponseV2) => void;
 }
 
 const EXPIRY_OPTIONS = [
@@ -28,16 +35,22 @@ export function CreateShareDialog({
   open,
   accessToken,
   initialFile = null,
+  initialFolder = null,
   onClose,
   onShareCreated,
 }: CreateShareDialogProps) {
+  const [resourceType, setResourceType] = useState<"file" | "folder">("file");
   const [files, setFiles] = useState<FileRecordItem[]>([]);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [selectedFileId, setSelectedFileId] = useState<string>("");
+  const [selectedFolderId, setSelectedFolderId] = useState<string>("");
+  const [permissionMode, setPermissionMode] =
+    useState<SharePermissionMode>("view_and_download");
   const [expiresInMinutes, setExpiresInMinutes] = useState<number>(1440);
   const [recipientEmail, setRecipientEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdShare, setCreatedShare] = useState<CreateShareResponse | null>(null);
+  const [createdShare, setCreatedShare] = useState<ShareCreateResponseV2 | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -46,19 +59,33 @@ export function CreateShareDialog({
     setCreatedShare(null);
     setCopied(false);
     setRecipientEmail("");
+    setPermissionMode("view_and_download");
     setExpiresInMinutes(1440);
 
-    if (initialFile) {
+    if (initialFolder) {
+      setResourceType("folder");
+      setSelectedFolderId(initialFolder.id);
+      setSelectedFileId("");
+    } else if (initialFile) {
+      setResourceType("file");
       setSelectedFileId(initialFile.id);
+      setSelectedFolderId("");
     } else {
+      setResourceType("file");
       fetchUserFiles(accessToken, { page: 1, page_size: 100 })
         .then((res) => {
           setFiles(res.items);
           setSelectedFileId(res.items[0]?.id ?? "");
         })
         .catch(() => setFiles([]));
+      listFolders(accessToken, { include_all: true })
+        .then((res) => {
+          setFolders(res.items);
+          setSelectedFolderId(res.items[0]?.id ?? "");
+        })
+        .catch(() => setFolders([]));
     }
-  }, [open, accessToken, initialFile]);
+  }, [open, accessToken, initialFile, initialFolder]);
 
   const fullShareUrl = createdShare
     ? `${window.location.origin}${createdShare.share_path}`
@@ -75,19 +102,25 @@ export function CreateShareDialog({
     }
   }
 
+  const hasTarget =
+    resourceType === "folder" ? Boolean(selectedFolderId) : Boolean(selectedFileId);
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!selectedFileId) {
-      setError("Please select a file to share.");
+    if (!hasTarget) {
+      setError(`Please select a ${resourceType} to share.`);
       return;
     }
     setSubmitting(true);
     setError(null);
     try {
       const created = await createShareLink(accessToken, {
-        file_id: selectedFileId,
+        file_id: resourceType === "file" ? selectedFileId : undefined,
+        folder_id: resourceType === "folder" ? selectedFolderId : undefined,
+        permission_mode: permissionMode,
+        view_duration_minutes: permissionMode === "view_only" ? 15 : undefined,
         expires_in_minutes: expiresInMinutes,
-        recipient_email: recipientEmail.trim() ? recipientEmail.trim() : null,
+        recipient_email: recipientEmail.trim() ? recipientEmail.trim() : undefined,
       });
       setCreatedShare(created);
       onShareCreated(created);
@@ -123,7 +156,7 @@ export function CreateShareDialog({
               type="submit"
               form="create-share-form"
               isLoading={submitting}
-              disabled={!selectedFileId}
+              disabled={!hasTarget}
             >
               <Link2 className="h-3.5 w-3.5" />
               Generate Link
@@ -135,8 +168,17 @@ export function CreateShareDialog({
       {createdShare ? (
         <div className="space-y-4">
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
-            Active share link created for{" "}
-            <span className="font-semibold">{createdShare.share.filename}</span>.
+            Active{" "}
+            <span className="font-semibold">
+              {createdShare.share.permission_mode === "view_only"
+                ? "View Only (15-min)"
+                : "View & Download"}
+            </span>{" "}
+            share created for{" "}
+            <span className="font-semibold">
+              {createdShare.share.resource_name || createdShare.share.filename}
+            </span>
+            .
           </div>
 
           <div className="space-y-1.5">
@@ -189,7 +231,12 @@ export function CreateShareDialog({
             </div>
           ) : null}
 
-          {initialFile ? (
+          {initialFolder ? (
+            <div className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
+              <span className="text-vault-muted">Target folder: </span>
+              <span className="font-semibold text-navy-900">{initialFolder.name}</span>
+            </div>
+          ) : initialFile ? (
             <div className="rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
               <span className="text-vault-muted">Target file: </span>
               <span className="font-semibold text-navy-900">
@@ -197,32 +244,134 @@ export function CreateShareDialog({
               </span>
             </div>
           ) : (
-            <div>
-              <label
-                htmlFor="share-file-select"
-                className="mb-1.5 block text-xs font-medium text-navy-900"
-              >
-                Select File
-              </label>
-              <select
-                id="share-file-select"
-                value={selectedFileId}
-                onChange={(e) => setSelectedFileId(e.target.value)}
-                disabled={submitting || files.length === 0}
-                className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900"
-              >
-                {files.length === 0 ? (
-                  <option value="">No uploaded files available</option>
-                ) : (
-                  files.map((file) => (
-                    <option key={file.id} value={file.id}>
-                      {file.original_filename}
-                    </option>
-                  ))
-                )}
-              </select>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setResourceType("file")}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                    resourceType === "file"
+                      ? "border-navy-900 bg-navy-900 text-white"
+                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50"
+                  }`}
+                >
+                  Share File
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResourceType("folder")}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                    resourceType === "folder"
+                      ? "border-navy-900 bg-navy-900 text-white"
+                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50"
+                  }`}
+                >
+                  Share Folder
+                </button>
+              </div>
+
+              {resourceType === "folder" ? (
+                <div>
+                  <label
+                    htmlFor="share-folder-select"
+                    className="mb-1.5 block text-xs font-medium text-navy-900"
+                  >
+                    Select Folder
+                  </label>
+                  <select
+                    id="share-folder-select"
+                    value={selectedFolderId}
+                    onChange={(e) => setSelectedFolderId(e.target.value)}
+                    disabled={submitting || folders.length === 0}
+                    className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900"
+                  >
+                    {folders.length === 0 ? (
+                      <option value="">No folders available</option>
+                    ) : (
+                      folders.map((folder) => (
+                        <option key={folder.id} value={folder.id}>
+                          {folder.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label
+                    htmlFor="share-file-select"
+                    className="mb-1.5 block text-xs font-medium text-navy-900"
+                  >
+                    Select File
+                  </label>
+                  <select
+                    id="share-file-select"
+                    value={selectedFileId}
+                    onChange={(e) => setSelectedFileId(e.target.value)}
+                    disabled={submitting || files.length === 0}
+                    className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900"
+                  >
+                    {files.length === 0 ? (
+                      <option value="">No uploaded files available</option>
+                    ) : (
+                      files.map((file) => (
+                        <option key={file.id} value={file.id}>
+                          {file.original_filename}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              )}
             </div>
           )}
+
+          <div className="space-y-2">
+            <span className="block text-xs font-medium text-navy-900">Permission Mode</span>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setPermissionMode("view_and_download")}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                  permissionMode === "view_and_download"
+                    ? "border-electric-600 bg-electric-50/70 ring-1 ring-electric-600"
+                    : "border-vault-border bg-white hover:bg-porcelain-50"
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900">
+                  <Download className="h-3.5 w-3.5 text-electric-600" />
+                  View and Download
+                </span>
+                <span className="text-[11px] text-vault-muted">
+                  Preview and download original files cleanly.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPermissionMode("view_only")}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                  permissionMode === "view_only"
+                    ? "border-amber-600 bg-amber-50/70 ring-1 ring-amber-600"
+                    : "border-vault-border bg-white hover:bg-porcelain-50"
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900">
+                  <Lock className="h-3.5 w-3.5 text-amber-600" />
+                  View Only (15 min)
+                </span>
+                <span className="text-[11px] text-vault-muted">
+                  Blocks downloads; watermarked 15m timer on first open.
+                </span>
+              </button>
+            </div>
+            {permissionMode === "view_only" ? (
+              <p className="flex items-center gap-1.5 text-[11px] text-amber-800">
+                <Eye className="h-3.5 w-3.5 shrink-0" />
+                Downloads, printing, and forwarding are restricted. Each recipient&apos;s 15-minute window starts on first open.
+              </p>
+            ) : null}
+          </div>
 
           <div>
             <label
