@@ -1,6 +1,8 @@
 import type { ApiErrorEnvelope, ValidationErrorDetail } from "@/types/api";
 
-const DEFAULT_API_BASE_URL = "http://localhost:8000/api/v1";
+const DEFAULT_API_BASE_URL = import.meta.env.DEV
+  ? "http://localhost:8000/api/v1"
+  : "/api/v1";
 const CSRF_COOKIE_NAME = "cloudvault_csrf_token";
 
 export class ApiError extends Error {
