@@ -42,6 +42,13 @@ const config: Config = {
         },
       },
       fontFamily: {
+        display: [
+          "Plus Jakarta Sans",
+          "Inter",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "sans-serif",
+        ],
         sans: [
           "Inter",
           "-apple-system",
@@ -61,7 +68,8 @@ const config: Config = {
       boxShadow: {
         subtle: "0 1px 2px 0 rgba(11, 22, 44, 0.04)",
         card: "0 1px 3px 0 rgba(11, 22, 44, 0.05), 0 1px 2px -1px rgba(11, 22, 44, 0.04)",
-        elevated: "0 10px 25px -5px rgba(11, 22, 44, 0.08), 0 4px 10px -6px rgba(11, 22, 44, 0.04)",
+        elevated: "0 14px 35px -8px rgba(11, 22, 44, 0.12), 0 4px 12px -4px rgba(11, 22, 44, 0.06)",
+        "vault-3d": "0 28px 60px -15px rgba(24, 14, 22, 0.28), 0 0 0 1px rgba(214, 168, 75, 0.18)",
       },
     },
   },

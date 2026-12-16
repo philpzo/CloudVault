@@ -119,7 +119,7 @@ export function DashboardPage() {
 
       {/* Top KPI Cards — Customer Workspace Summary */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
+        <Card className="hover:border-philpzo-burgundy/30 hover:shadow-elevated dark:hover:border-philpzo-gold/30">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-vault-muted">Storage Used</span>

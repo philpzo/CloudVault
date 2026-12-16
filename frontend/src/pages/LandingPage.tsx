@@ -26,6 +26,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { VaultHero3D } from "@/components/marketing/VaultHero3D";
 
 const STORAGE_FEATURES = [
   {
@@ -108,16 +109,19 @@ export function LandingPage() {
   return (
     <div className="bg-white text-vault-ink dark:bg-slate-950">
       {/* 1. Hero Section */}
-      <section className="border-b border-vault-border bg-gradient-to-b from-philpzo-ivory-light/70 via-white to-white dark:from-philpzo-ivory-light/30 dark:via-slate-950 dark:to-slate-950">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:gap-12 sm:px-6 sm:py-16 md:py-24 lg:grid-cols-12 lg:items-center lg:px-8">
+      <section className="vault-grid-bg relative overflow-hidden border-b border-vault-border bg-gradient-to-b from-philpzo-ivory-light/85 via-white to-white dark:from-philpzo-ivory-light/30 dark:via-slate-950 dark:to-slate-950">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 md:py-24 lg:grid-cols-12 lg:items-center lg:px-8">
           <div className="lg:col-span-7">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-philpzo-burgundy/20 bg-philpzo-ivory-light px-3.5 py-1 text-xs font-semibold text-philpzo-burgundy dark:border-philpzo-gold/30 dark:text-[#E5A4BC]">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-philpzo-burgundy/20 bg-philpzo-ivory-light px-3.5 py-1 text-xs font-semibold text-philpzo-burgundy shadow-subtle dark:border-philpzo-gold/30 dark:text-[#E5A4BC]">
               <Sparkles className="h-3.5 w-3.5 text-philpzo-gold" />
               CloudVault — A product by PHILPZO
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight text-navy-900 dark:text-slate-100 sm:text-5xl sm:leading-[1.12]">
-              CloudVault — Secure Cloud Storage &amp; Controlled File Sharing
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-navy-900 dark:text-slate-100 sm:text-5xl sm:leading-[1.08]">
+              Your Digital Space.{" "}
+              <span className="text-philpzo-burgundy dark:text-philpzo-gold">
+                Organized. Protected. Connected.
+              </span>
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-vault-body sm:text-lg">
@@ -176,63 +180,9 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Interactive Product Preview Illustration */}
+          {/* Interactive 3D Product Showcase */}
           <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-2xl border border-vault-border bg-white shadow-elevated dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-vault-border bg-philpzo-charcoal px-4 py-3.5 text-white sm:px-5">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-philpzo-gold" />
-                  <span className="text-xs font-semibold tracking-wide">
-                    Protected Share Controls
-                  </span>
-                </div>
-                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-amber-100">
-                  Verified Access
-                </span>
-              </div>
-
-              <div className="space-y-4 p-4 sm:p-5">
-                <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-philpzo-burgundy text-white">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">Q4-Client-Brief.pdf</p>
-                        <p className="truncate text-xs text-vault-muted">Shared with client@company.com</p>
-                      </div>
-                    </div>
-                    <Badge variant="warning">View Only</Badge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
-                    <span className="inline-flex items-center gap-1.5 font-medium">
-                      <Clock className="h-3.5 w-3.5" />
-                      15:00 window starts on first open
-                    </span>
-                    <span className="font-semibold">No Download</span>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-vault-border bg-white p-4 dark:bg-slate-950/60">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-electric-50 text-electric-600 dark:bg-electric-500/15 dark:text-blue-400">
-                        <FolderTree className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">Design-Deliverables</p>
-                        <p className="truncate text-xs text-vault-muted">Folder share · Verified team member</p>
-                      </div>
-                    </div>
-                    <Badge variant="accent">View &amp; Download</Badge>
-                  </div>
-                  <p className="mt-2.5 text-xs text-vault-muted">
-                    Stays accessible in Shared With Me until revoked by the owner.
-                  </p>
-                </div>
-              </div>
-            </div>
+            <VaultHero3D />
           </div>
         </div>
       </section>
@@ -244,8 +194,8 @@ export function LandingPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-philpzo-burgundy dark:text-[#E5A4BC]">
               Why CloudVault
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 dark:text-slate-100 sm:text-3xl">
-              Private file management designed around real ownership
+            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-navy-900 dark:text-slate-100 sm:text-3xl">
+              CloudVault — Secure Cloud Storage &amp; Controlled File Sharing
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-vault-body sm:text-base">
               Unlike public drive links that keep circulating after a project ends, CloudVault checks recipient identity, permission scope, and active status on every single open and download.

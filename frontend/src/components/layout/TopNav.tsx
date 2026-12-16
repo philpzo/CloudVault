@@ -46,7 +46,7 @@ export function TopNav({
             <Menu className="h-4 w-4" />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100 sm:text-lg">
+            <h1 className="truncate font-display text-sm font-semibold tracking-tight text-navy-900 dark:text-slate-100 sm:text-lg">
               {pageTitle}
             </h1>
             <p className="hidden truncate text-xs text-vault-muted sm:block">
