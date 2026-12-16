@@ -195,7 +195,7 @@ export function FilesPage() {
       ) : null}
 
       {/* File Toolbar */}
-      <Card>
+      <Card className="border-vault-border/90">
         <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="w-full lg:max-w-sm">
@@ -224,7 +224,7 @@ export function FilesPage() {
                     setSortBy(e.target.value as "date" | "name" | "size");
                     setPage(1);
                   }}
-                  className="h-8 rounded-lg border border-vault-border bg-white px-2.5 text-xs font-medium text-navy-900 dark:bg-slate-900 dark:text-slate-100"
+                  className="h-8 rounded-lg border border-vault-border bg-white px-2.5 text-xs font-medium text-vault-ink transition-colors focus:border-philpzo-burgundy focus:outline-none dark:bg-porcelain-100 dark:focus:border-philpzo-gold"
                 >
                   <option value="date">Sort: Date</option>
                   <option value="name">Sort: Name</option>
@@ -247,7 +247,7 @@ export function FilesPage() {
               <div
                 role="group"
                 aria-label="Display layout"
-                className="inline-flex rounded-lg border border-vault-border bg-porcelain-50 p-0.5"
+                className="inline-flex rounded-lg border border-vault-border bg-porcelain-100/80 p-0.5 dark:bg-porcelain-200/70"
               >
                 <button
                   type="button"
@@ -255,10 +255,10 @@ export function FilesPage() {
                   aria-label="Grid view"
                   aria-pressed={viewMode === "grid"}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all",
                     viewMode === "grid"
-                      ? "bg-white text-navy-900 shadow-subtle dark:bg-slate-800 dark:text-slate-100"
-                      : "text-vault-muted hover:text-navy-900 dark:hover:text-slate-100",
+                      ? "bg-white text-philpzo-burgundy shadow-subtle dark:bg-porcelain-100 dark:text-philpzo-gold"
+                      : "text-vault-muted hover:text-vault-ink",
                   )}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
@@ -270,10 +270,10 @@ export function FilesPage() {
                   aria-label="List view"
                   aria-pressed={viewMode === "list"}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all",
                     viewMode === "list"
-                      ? "bg-white text-navy-900 shadow-subtle dark:bg-slate-800 dark:text-slate-100"
-                      : "text-vault-muted hover:text-navy-900 dark:hover:text-slate-100",
+                      ? "bg-white text-philpzo-burgundy shadow-subtle dark:bg-porcelain-100 dark:text-philpzo-gold"
+                      : "text-vault-muted hover:text-vault-ink",
                   )}
                 >
                   <List className="h-3.5 w-3.5" />
@@ -307,10 +307,10 @@ export function FilesPage() {
                       setPage(1);
                     }}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                      "rounded-full border px-3 py-1 text-xs font-medium transition-all",
                       isActive
-                        ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
-                        : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800",
+                        ? "border-philpzo-burgundy bg-philpzo-burgundy text-white shadow-subtle dark:border-philpzo-gold dark:bg-philpzo-gold dark:text-[#181316]"
+                        : "border-vault-border bg-white text-vault-body hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200",
                     )}
                   >
                     {category.label}
@@ -318,7 +318,9 @@ export function FilesPage() {
                 );
               })}
             </div>
-            <span className="text-xs text-vault-muted">{total} total files</span>
+            <span className="font-mono text-[11px] font-medium text-vault-muted">
+              {total} total files
+            </span>
           </div>
         </CardContent>
       </Card>
@@ -376,10 +378,13 @@ export function FilesPage() {
           {viewMode === "grid" ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {files.map((file) => (
-                <Card key={file.id} className="transition-colors hover:border-slate-300">
+                <Card
+                  key={file.id}
+                  className="transition-all duration-200 hover:-translate-y-0.5 hover:border-philpzo-burgundy/40 hover:shadow-elevated dark:hover:border-philpzo-gold/40"
+                >
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-vault-border bg-porcelain-50">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-vault-border bg-philpzo-ivory-light dark:bg-porcelain-200">
                         <FileTypeIcon extension={file.extension} category={file.category} />
                       </div>
                       <FileActionsMenu
@@ -395,7 +400,7 @@ export function FilesPage() {
                     <button
                       type="button"
                       onClick={() => setDetailTarget(file)}
-                      className="mt-3 block w-full truncate text-left text-sm font-semibold text-navy-900 hover:text-electric-600 dark:text-slate-100 dark:hover:text-blue-400"
+                      className="mt-3 block w-full truncate text-left text-sm font-semibold text-vault-ink transition-colors hover:text-philpzo-burgundy dark:hover:text-philpzo-gold"
                       title={file.original_filename}
                     >
                       {file.original_filename}
@@ -415,7 +420,7 @@ export function FilesPage() {
                     </div>
                     {file.processing_error ? (
                       <p
-                        className="mt-1.5 line-clamp-2 text-[11px] text-amber-800"
+                        className="mt-1.5 line-clamp-2 text-[11px] text-amber-800 dark:text-amber-300"
                         title={file.processing_error}
                       >
                         {file.processing_error}
@@ -429,7 +434,7 @@ export function FilesPage() {
                         type="button"
                         disabled={retryingId === file.id}
                         onClick={() => void handleRetryFile(file)}
-                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-electric-600 hover:underline disabled:opacity-50"
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-philpzo-burgundy hover:underline disabled:opacity-50 dark:text-philpzo-gold"
                       >
                         <RefreshCw className="h-3 w-3" />
                         {retryingId === file.id ? "Retrying..." : "Retry Processing"}
@@ -447,27 +452,27 @@ export function FilesPage() {
             <Card>
               <CardContent className="overflow-x-auto p-0">
                 <table className="w-full text-left text-sm">
-                  <thead className="hidden border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted md:table-header-group">
+                  <thead className="hidden border-b border-vault-border bg-philpzo-ivory-light/70 text-xs text-vault-muted dark:bg-porcelain-100 md:table-header-group">
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
                       <th className="px-5 py-3 font-medium">Processing &amp; Scan</th>
                       <th className="px-5 py-3 font-medium">Size</th>
                       <th className="px-5 py-3 font-medium">Uploaded</th>
-                      <th className="px-5 py-3 font-medium text-right">Actions</th>
+                      <th className="px-5 py-3 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-vault-border/70">
                     {files.map((file) => (
                       <tr
                         key={file.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 hover:bg-porcelain-50 md:table-row md:p-0"
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 md:table-row md:p-0"
                       >
-                        <td className="min-w-0 flex-1 font-medium text-navy-900 dark:text-slate-100 md:px-5 md:py-3.5">
+                        <td className="min-w-0 flex-1 font-medium text-vault-ink md:px-5 md:py-3.5">
                           <button
                             type="button"
                             onClick={() => setDetailTarget(file)}
-                            className="inline-flex max-w-full items-center gap-2.5 text-left hover:text-electric-600 dark:hover:text-blue-400"
+                            className="inline-flex max-w-full items-center gap-2.5 text-left transition-colors hover:text-philpzo-burgundy dark:hover:text-philpzo-gold"
                           >
                             <FileTypeIcon extension={file.extension} category={file.category} />
                             <span className="truncate">{file.original_filename}</span>

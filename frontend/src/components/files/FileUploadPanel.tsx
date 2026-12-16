@@ -225,25 +225,30 @@ export function FileUploadPanel({
   }
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between space-y-0">
+    <Card className="overflow-hidden border-vault-border/90">
+      <CardHeader className="flex-row items-center justify-between space-y-0 bg-philpzo-ivory-light/60 dark:bg-porcelain-100/50">
         <div>
-          <CardTitle>Private Object Upload</CardTitle>
+          <CardTitle className="font-serif text-lg tracking-tight">Private Object Upload</CardTitle>
           <CardDescription>
             Direct browser-to-MinIO presigned upload with server-side size, quota, and signature checks
           </CardDescription>
         </div>
-        <Badge variant="accent">Private Bucket</Badge>
+        <Badge
+          variant="accent"
+          className="border-philpzo-burgundy/25 bg-philpzo-burgundy/10 text-philpzo-burgundy dark:border-philpzo-gold/30 dark:bg-philpzo-gold/15 dark:text-philpzo-gold"
+        >
+          Private Bucket
+        </Badge>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-5">
         {bannerNotice ? (
           <div
             role="status"
             className={cn(
-              "flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs",
+              "flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs",
               bannerNotice.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-red-200 bg-red-50 text-red-700",
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200"
+                : "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-200",
             )}
           >
             <span className="inline-flex items-center gap-2">
@@ -258,7 +263,7 @@ export function FileUploadPanel({
               type="button"
               onClick={() => setBannerNotice(null)}
               aria-label="Dismiss notification"
-              className="rounded p-0.5 hover:bg-black/5"
+              className="rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -274,19 +279,28 @@ export function FileUploadPanel({
           onDrop={handleDrop}
           data-testid="file-dropzone"
           className={cn(
-            "flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors",
+            "relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-all duration-200",
             isDragging
-              ? "border-electric-500 bg-electric-50/70"
-              : "border-slate-300 bg-porcelain-50/70 hover:border-slate-400",
+              ? "border-philpzo-burgundy bg-philpzo-ivory/85 shadow-elevated ring-2 ring-philpzo-burgundy/20 dark:border-philpzo-gold dark:bg-philpzo-gold/10 dark:ring-philpzo-gold/25"
+              : "border-vault-border bg-philpzo-ivory-light/60 hover:border-philpzo-burgundy/50 hover:bg-philpzo-ivory-light dark:bg-porcelain-100/40 dark:hover:border-philpzo-gold/50 dark:hover:bg-porcelain-100/70",
           )}
         >
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-vault-border bg-white text-navy-900 shadow-subtle dark:bg-slate-900 dark:text-slate-100">
-            <FileUp className="h-5 w-5 text-electric-600 dark:text-blue-400" />
+          <div
+            className={cn(
+              "mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl border shadow-subtle transition-transform duration-200",
+              isDragging
+                ? "scale-105 border-philpzo-burgundy/40 bg-philpzo-burgundy text-white dark:border-philpzo-gold/50 dark:bg-philpzo-gold dark:text-[#181316]"
+                : "border-vault-border bg-white text-philpzo-burgundy dark:bg-porcelain-200 dark:text-philpzo-gold",
+            )}
+          >
+            <FileUp className="h-5 w-5" />
           </div>
-          <p className="text-sm font-semibold text-navy-900 dark:text-slate-100">
-            Drag and drop files here, or browse from your device
+          <p className="text-sm font-semibold text-vault-ink">
+            {isDragging
+              ? "Release to encrypt & upload into your vault"
+              : "Drag and drop files here, or browse from your device"}
           </p>
-          <p className="mt-1 text-xs text-vault-muted">
+          <p className="mt-1 max-w-md text-xs text-vault-muted">
             Supported: PDF, DOC, DOCX, XLSX, TXT, CSV, JSON, PNG, JPG, WEBP, ZIP (max 50 MB)
           </p>
           <input
@@ -313,13 +327,13 @@ export function FileUploadPanel({
         {queue.length > 0 ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-navy-900 dark:text-slate-100">
+              <p className="text-xs font-semibold uppercase tracking-wider text-vault-muted">
                 Upload Activity ({queue.length})
               </p>
               <button
                 type="button"
                 onClick={clearFinished}
-                className="text-xs font-medium text-vault-muted hover:text-navy-900 dark:hover:text-slate-100"
+                className="text-xs font-medium text-vault-muted transition-colors hover:text-philpzo-burgundy dark:hover:text-philpzo-gold"
               >
                 Clear finished
               </button>
@@ -335,20 +349,20 @@ export function FileUploadPanel({
                 return (
                   <div
                     key={item.localId}
-                    className="rounded-lg border border-vault-border bg-white p-3 dark:bg-slate-900"
+                    className="rounded-xl border border-vault-border bg-white p-3.5 shadow-subtle transition-colors dark:bg-porcelain-100"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-navy-900 dark:text-slate-100">
+                        <p className="truncate text-xs font-semibold text-vault-ink">
                           {item.filename}
                         </p>
-                        <p className="text-[11px] text-vault-muted">
+                        <p className="mt-0.5 text-[11px] text-vault-muted">
                           {formatBytes(item.sizeBytes)}
                           {item.message ? ` • ${item.message}` : ""}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex shrink-0 items-center gap-2">
                         <Badge
                           variant={
                             item.status === "completed"
@@ -378,7 +392,7 @@ export function FileUploadPanel({
                             type="button"
                             onClick={() => handleCancel(item.localId)}
                             aria-label={`Cancel upload of ${item.filename}`}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded text-vault-muted hover:bg-porcelain-100 hover:text-red-600"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-vault-muted transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                           >
                             <XCircle className="h-4 w-4" />
                           </button>
@@ -387,10 +401,10 @@ export function FileUploadPanel({
                     </div>
 
                     {isActive ? (
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-porcelain-200">
+                      <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-porcelain-200 dark:bg-porcelain-200/60">
                         <div
-                          className="h-full bg-electric-500 transition-all duration-150"
-                          style={{ width: `${item.progress}%` }}
+                          className="h-full rounded-full bg-gradient-to-r from-philpzo-burgundy via-philpzo-burgundy to-philpzo-gold transition-all duration-200 ease-out dark:from-philpzo-gold dark:to-amber-300"
+                          style={{ width: `${Math.max(4, item.progress)}%` }}
                         />
                       </div>
                     ) : null}

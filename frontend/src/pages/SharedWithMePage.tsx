@@ -223,13 +223,17 @@ export function SharedWithMePage({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0">
+      {/* Editorial Top Summary Strip */}
+      <Card className="overflow-hidden border-vault-border/90">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 bg-philpzo-ivory-light/60 dark:bg-porcelain-100/50">
           <div>
-            <CardTitle>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-philpzo-burgundy dark:text-philpzo-gold">
+              Inbound Workspace
+            </p>
+            <CardTitle className="mt-0.5 font-serif text-xl tracking-tight">
               {mode === "pending" ? "Pending Invitations" : "Shared With Me"}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="mt-1">
               {mode === "pending"
                 ? `Invitations addressed to ${user.email} that require email verification before opening.`
                 : `Files and folders shared directly with ${user.email}. Permissions and 15-minute View-Only windows are enforced automatically.`}
@@ -250,6 +254,18 @@ export function SharedWithMePage({
             </Button>
           </div>
         </CardHeader>
+        <div className="grid divide-y divide-vault-border/70 border-t border-vault-border/70 bg-white dark:bg-porcelain-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center justify-between px-5 py-3">
+            <span className="text-xs font-medium text-vault-muted">Active Incoming Shares</span>
+            <span className="font-serif text-xl font-semibold text-vault-ink">{items.length}</span>
+          </div>
+          <div className="flex items-center justify-between px-5 py-3">
+            <span className="text-xs font-medium text-vault-muted">Pending Verification</span>
+            <span className="font-serif text-xl font-semibold text-vault-ink">
+              {pendingInvitations.length}
+            </span>
+          </div>
+        </div>
       </Card>
 
       {pageError ? (
@@ -335,8 +351,8 @@ export function SharedWithMePage({
 
       {/* Scoped Shared Folder Explorer */}
       {activeFolderShare && folderContents ? (
-        <Card>
-          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+        <Card className="overflow-hidden border-vault-border/90">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
             <div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-vault-muted">
                 <button
@@ -345,7 +361,7 @@ export function SharedWithMePage({
                     setActiveFolderShare(null);
                     setFolderContents(null);
                   }}
-                  className="font-medium text-electric-600 hover:underline"
+                  className="font-medium text-philpzo-burgundy hover:underline dark:text-philpzo-gold"
                 >
                   Shared with Me
                 </button>
@@ -355,15 +371,15 @@ export function SharedWithMePage({
                     <button
                       type="button"
                       onClick={() => void handleOpenFolder(activeFolderShare, crumb.id)}
-                      className="font-medium text-navy-800 hover:text-electric-600 dark:text-slate-200 dark:hover:text-blue-400"
+                      className="font-medium text-vault-ink transition-colors hover:text-philpzo-burgundy dark:hover:text-philpzo-gold"
                     >
                       {crumb.name}
                     </button>
                   </span>
                 ))}
               </div>
-              <CardTitle className="mt-1.5 flex items-center gap-2 text-lg">
-                <FolderOpen className="h-5 w-5 text-electric-600" />
+              <CardTitle className="mt-1.5 flex items-center gap-2 font-serif text-lg">
+                <FolderOpen className="h-5 w-5 text-philpzo-burgundy dark:text-philpzo-gold" />
                 {folderContents.current_folder_name}
               </CardTitle>
             </div>
@@ -395,11 +411,13 @@ export function SharedWithMePage({
                         key={sf.id}
                         type="button"
                         onClick={() => void handleOpenFolder(activeFolderShare, sf.id)}
-                        className="flex items-center gap-3 rounded-xl border border-vault-border bg-porcelain-50 p-3.5 text-left transition hover:border-electric-400"
+                        className="flex items-center gap-3 rounded-xl border border-vault-border bg-philpzo-ivory-light/70 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-philpzo-burgundy/40 hover:shadow-subtle dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40"
                       >
-                        <Folder className="h-5 w-5 shrink-0 text-electric-600" />
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-philpzo-burgundy/20 bg-white text-philpzo-burgundy dark:border-philpzo-gold/30 dark:bg-philpzo-gold/10 dark:text-philpzo-gold">
+                          <Folder className="h-4 w-4" />
+                        </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+                          <p className="truncate text-sm font-semibold text-vault-ink">
                             {sf.name}
                           </p>
                           <p className="text-xs text-vault-muted">
@@ -470,8 +488,10 @@ export function SharedWithMePage({
       {/* Main Shared with Me List */}
       {mode !== "pending" ? (
       <Card>
-        <CardHeader>
-          <CardTitle>Incoming Shares ({items.length})</CardTitle>
+        <CardHeader className="bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
+          <CardTitle className="font-serif text-lg tracking-tight">
+            Incoming Shares ({items.length})
+          </CardTitle>
           <CardDescription>
             View-Only links start their timed viewing window only when you first open the resource.
           </CardDescription>
@@ -492,7 +512,7 @@ export function SharedWithMePage({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="hidden border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted md:table-header-group">
+                <thead className="hidden border-b border-vault-border bg-philpzo-ivory-light/70 text-xs text-vault-muted dark:bg-porcelain-100 md:table-header-group">
                   <tr>
                     <th className="px-5 py-3 font-medium">Resource</th>
                     <th className="px-5 py-3 font-medium">Shared By</th>
@@ -505,17 +525,19 @@ export function SharedWithMePage({
                   {items.map((item) => (
                     <tr
                       key={item.share_id}
-                      className="flex flex-col gap-2.5 p-4 hover:bg-porcelain-50/70 md:table-row md:p-0"
+                      className="flex flex-col gap-2.5 p-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 md:table-row md:p-0"
                     >
                       <td className="md:px-5 md:py-3.5">
                         <div className="flex items-center gap-2.5">
-                          {item.resource_type === "folder" ? (
-                            <Folder className="h-4 w-4 shrink-0 text-electric-600 dark:text-blue-400" />
-                          ) : (
-                            <Lock className="h-4 w-4 shrink-0 text-navy-700 dark:text-slate-300" />
-                          )}
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-vault-border bg-philpzo-ivory-light text-philpzo-burgundy dark:bg-porcelain-200 dark:text-philpzo-gold">
+                            {item.resource_type === "folder" ? (
+                              <Folder className="h-4 w-4" />
+                            ) : (
+                              <Lock className="h-4 w-4" />
+                            )}
+                          </div>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-navy-900 dark:text-slate-100">
+                            <p className="truncate font-semibold text-vault-ink">
                               {item.resource_name}
                             </p>
                             <p className="text-xs text-vault-muted">

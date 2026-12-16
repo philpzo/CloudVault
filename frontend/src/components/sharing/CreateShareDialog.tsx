@@ -257,10 +257,10 @@ export function CreateShareDialog({
                 <button
                   type="button"
                   onClick={() => setResourceType("file")}
-                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-all ${
                     resourceType === "file"
-                      ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
-                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
+                      ? "border-philpzo-burgundy bg-philpzo-burgundy text-white shadow-subtle dark:border-philpzo-gold dark:bg-philpzo-gold dark:text-[#181316]"
+                      : "border-vault-border bg-white text-vault-body hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200"
                   }`}
                 >
                   Share File
@@ -268,10 +268,10 @@ export function CreateShareDialog({
                 <button
                   type="button"
                   onClick={() => setResourceType("folder")}
-                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-all ${
                     resourceType === "folder"
-                      ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
-                      : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
+                      ? "border-philpzo-burgundy bg-philpzo-burgundy text-white shadow-subtle dark:border-philpzo-gold dark:bg-philpzo-gold dark:text-[#181316]"
+                      : "border-vault-border bg-white text-vault-body hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200"
                   }`}
                 >
                   Share Folder
@@ -346,22 +346,33 @@ export function CreateShareDialog({
           />
 
           <div className="space-y-2">
-            <span className="block text-xs font-medium text-navy-900 dark:text-slate-200">Permission Mode</span>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <span className="block text-xs font-medium text-vault-ink">Permission Mode</span>
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setPermissionMode("view_and_download")}
-                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                className={`flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition-all ${
                   permissionMode === "view_and_download"
-                    ? "border-electric-600 bg-electric-50/70 ring-1 ring-electric-600 dark:bg-electric-500/15"
-                    : "border-vault-border bg-white hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    ? "border-philpzo-burgundy bg-philpzo-ivory-light shadow-subtle ring-1 ring-philpzo-burgundy dark:border-philpzo-gold dark:bg-philpzo-gold/10 dark:ring-philpzo-gold"
+                    : "border-vault-border bg-white hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light/50 dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200"
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 dark:text-slate-100">
-                  <Download className="h-3.5 w-3.5 text-electric-600 dark:text-blue-400" />
-                  View &amp; Download
+                <span className="inline-flex w-full items-center justify-between gap-1.5 text-xs font-semibold text-vault-ink">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Download
+                      className={`h-3.5 w-3.5 ${
+                        permissionMode === "view_and_download"
+                          ? "text-philpzo-burgundy dark:text-philpzo-gold"
+                          : "text-vault-muted"
+                      }`}
+                    />
+                    View &amp; Download
+                  </span>
+                  {permissionMode === "view_and_download" ? (
+                    <span className="h-2 w-2 rounded-full bg-philpzo-burgundy dark:bg-philpzo-gold" />
+                  ) : null}
                 </span>
-                <span className="text-[11px] text-vault-muted">
+                <span className="text-[11px] leading-relaxed text-vault-muted">
                   Preview and download original files cleanly until revoked.
                 </span>
               </button>
@@ -369,17 +380,28 @@ export function CreateShareDialog({
               <button
                 type="button"
                 onClick={() => setPermissionMode("view_only")}
-                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                className={`flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition-all ${
                   permissionMode === "view_only"
-                    ? "border-philpzo-burgundy bg-philpzo-ivory-light ring-1 ring-philpzo-burgundy dark:border-philpzo-gold dark:ring-philpzo-gold"
-                    : "border-vault-border bg-white hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    ? "border-philpzo-burgundy bg-philpzo-ivory-light shadow-subtle ring-1 ring-philpzo-burgundy dark:border-philpzo-gold dark:bg-philpzo-gold/10 dark:ring-philpzo-gold"
+                    : "border-vault-border bg-white hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light/50 dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200"
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 dark:text-slate-100">
-                  <Lock className="h-3.5 w-3.5 text-philpzo-burgundy dark:text-philpzo-gold" />
-                  View Only (15-Min Session)
+                <span className="inline-flex w-full items-center justify-between gap-1.5 text-xs font-semibold text-vault-ink">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock
+                      className={`h-3.5 w-3.5 ${
+                        permissionMode === "view_only"
+                          ? "text-philpzo-burgundy dark:text-philpzo-gold"
+                          : "text-vault-muted"
+                      }`}
+                    />
+                    View Only (15-Min Session)
+                  </span>
+                  {permissionMode === "view_only" ? (
+                    <span className="h-2 w-2 rounded-full bg-philpzo-burgundy dark:bg-philpzo-gold" />
+                  ) : null}
                 </span>
-                <span className="text-[11px] text-vault-muted">
+                <span className="text-[11px] leading-relaxed text-vault-muted">
                   No downloads. Watermarked 15-min timer starts on each recipient&apos;s first open.
                 </span>
               </button>
@@ -393,13 +415,13 @@ export function CreateShareDialog({
                 </span>
               </div>
             ) : (
-              <div className="space-y-2 rounded-lg border border-vault-border bg-porcelain-50 px-3 py-2.5 text-xs">
-                <label className="flex cursor-pointer items-center gap-2 text-navy-900 dark:text-slate-100">
+              <div className="space-y-2 rounded-lg border border-vault-border bg-philpzo-ivory-light/60 px-3 py-2.5 text-xs dark:bg-porcelain-100/60">
+                <label className="flex cursor-pointer items-center gap-2 text-vault-ink">
                   <input
                     type="checkbox"
                     checked={useOptionalExpiry}
                     onChange={(e) => setUseOptionalExpiry(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-vault-border"
+                    className="h-3.5 w-3.5 rounded border-vault-border accent-philpzo-burgundy dark:accent-philpzo-gold"
                   />
                   <span>Set an optional auto-expiration date (otherwise active until revoked)</span>
                 </label>
@@ -408,7 +430,7 @@ export function CreateShareDialog({
                     aria-label="Optional expiration duration"
                     value={optionalExpiryMinutes}
                     onChange={(e) => setOptionalExpiryMinutes(Number(e.target.value))}
-                    className="h-8 w-full rounded-md border border-vault-border bg-white px-2.5 text-xs text-navy-900"
+                    className="h-8 w-full rounded-md border border-vault-border bg-white px-2.5 text-xs text-vault-ink dark:bg-porcelain-200"
                   >
                     {OPTIONAL_DOWNLOAD_EXPIRY.map((opt) => (
                       <option key={opt.minutes} value={opt.minutes}>

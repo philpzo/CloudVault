@@ -42,6 +42,7 @@ const config: Config = {
         },
       },
       fontFamily: {
+        serif: ["Cormorant Garamond", "Georgia", "serif"],
         display: [
           "Plus Jakarta Sans",
           "Inter",

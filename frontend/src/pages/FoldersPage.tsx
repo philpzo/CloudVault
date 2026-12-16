@@ -241,16 +241,16 @@ export function FoldersPage() {
   return (
     <div className="space-y-5">
       {/* Breadcrumb Navigation & New Folder CTA */}
-      <Card>
+      <Card className="border-vault-border/90">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <nav aria-label="Folder breadcrumbs" className="flex flex-wrap items-center gap-1.5 text-sm">
             <button
               type="button"
               onClick={() => setCurrentFolderId(null)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
                 currentFolderId === null
-                  ? "bg-porcelain-100 text-navy-900 dark:text-slate-100"
-                  : "text-vault-muted hover:bg-porcelain-50 hover:text-navy-900 dark:hover:text-slate-100"
+                  ? "bg-philpzo-burgundy/10 text-philpzo-burgundy ring-1 ring-philpzo-burgundy/20 dark:bg-philpzo-gold/15 dark:text-philpzo-gold dark:ring-philpzo-gold/30"
+                  : "text-vault-muted hover:bg-philpzo-ivory-light hover:text-vault-ink dark:hover:bg-porcelain-200"
               }`}
             >
               <Home className="h-3.5 w-3.5" />
@@ -261,14 +261,14 @@ export function FoldersPage() {
               const isLast = index === breadcrumbs.length - 1;
               return (
                 <div key={crumb.id} className="inline-flex items-center gap-1.5">
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-vault-muted" />
                   <button
                     type="button"
                     onClick={() => setCurrentFolderId(crumb.id)}
-                    className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
                       isLast
-                        ? "bg-porcelain-100 text-navy-900 dark:text-slate-100"
-                        : "text-vault-muted hover:bg-porcelain-50 hover:text-navy-900 dark:hover:text-slate-100"
+                        ? "bg-philpzo-burgundy/10 text-philpzo-burgundy ring-1 ring-philpzo-burgundy/20 dark:bg-philpzo-gold/15 dark:text-philpzo-gold dark:ring-philpzo-gold/30"
+                        : "text-vault-muted hover:bg-philpzo-ivory-light hover:text-vault-ink dark:hover:bg-porcelain-200"
                     }`}
                   >
                     {crumb.name}
@@ -345,20 +345,20 @@ export function FoldersPage() {
                 {subfolders.map((folder) => (
                   <Card
                     key={folder.id}
-                    className="transition-colors hover:border-slate-300"
+                    className="group transition-all duration-200 hover:-translate-y-0.5 hover:border-philpzo-burgundy/40 hover:shadow-elevated dark:hover:border-philpzo-gold/40"
                   >
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => setCurrentFolderId(folder.id)}
-                          className="flex items-center gap-3 text-left min-w-0 flex-1"
+                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
                         >
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-vault-border bg-electric-50 text-electric-600 dark:bg-electric-500/15 dark:text-blue-400">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-philpzo-burgundy/20 bg-philpzo-ivory-light text-philpzo-burgundy shadow-subtle transition-colors group-hover:border-philpzo-burgundy/40 dark:border-philpzo-gold/30 dark:bg-philpzo-gold/10 dark:text-philpzo-gold dark:group-hover:border-philpzo-gold/50">
                             <Folder className="h-5 w-5" />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-navy-900 hover:text-electric-600 dark:text-slate-100 dark:hover:text-blue-400">
+                            <p className="truncate text-sm font-semibold text-vault-ink transition-colors group-hover:text-philpzo-burgundy dark:group-hover:text-philpzo-gold">
                               {folder.name}
                             </p>
                             <p className="text-xs text-vault-muted">
@@ -367,13 +367,13 @@ export function FoldersPage() {
                           </div>
                         </button>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
                             onClick={() => setShareFolder(folder)}
                             aria-label={`Share folder ${folder.name}`}
                             title="Share folder"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-electric-50 hover:text-electric-600 dark:hover:bg-electric-500/15 dark:hover:text-blue-400"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-vault-muted transition-colors hover:bg-philpzo-burgundy/10 hover:text-philpzo-burgundy dark:hover:bg-philpzo-gold/15 dark:hover:text-philpzo-gold"
                           >
                             <Share2 className="h-3.5 w-3.5" />
                           </button>
@@ -386,7 +386,7 @@ export function FoldersPage() {
                             }}
                             aria-label={`Rename folder ${folder.name}`}
                             title="Rename folder"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-porcelain-100 hover:text-navy-900 dark:hover:text-slate-100"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-vault-muted transition-colors hover:bg-porcelain-100 hover:text-vault-ink dark:hover:bg-porcelain-200"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -395,7 +395,7 @@ export function FoldersPage() {
                             onClick={() => void openMoveFolderDialog(folder)}
                             aria-label={`Move folder ${folder.name}`}
                             title="Move folder"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-porcelain-100 hover:text-navy-900 dark:hover:text-slate-100"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-vault-muted transition-colors hover:bg-porcelain-100 hover:text-vault-ink dark:hover:bg-porcelain-200"
                           >
                             <FolderInput className="h-3.5 w-3.5" />
                           </button>
@@ -407,7 +407,7 @@ export function FoldersPage() {
                             }}
                             aria-label={`Delete folder ${folder.name}`}
                             title="Delete empty folder"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded text-vault-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-vault-muted transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -435,35 +435,37 @@ export function FoldersPage() {
           {/* Files Inside Active Folder */}
           {files.length > 0 ? (
             <Card>
-              <CardHeader>
-                <CardTitle>Files in this location ({files.length})</CardTitle>
+              <CardHeader className="bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
+                <CardTitle className="font-serif text-lg tracking-tight">
+                  Files in this location ({files.length})
+                </CardTitle>
                 <CardDescription>
                   Manage, download, rename, move, or delete files inside this directory
                 </CardDescription>
               </CardHeader>
               <CardContent className="overflow-x-auto p-0">
                 <table className="w-full text-left text-sm">
-                  <thead className="hidden border-b border-vault-border bg-porcelain-50 text-xs text-vault-muted md:table-header-group">
+                  <thead className="hidden border-b border-vault-border bg-philpzo-ivory-light/70 text-xs text-vault-muted dark:bg-porcelain-100 md:table-header-group">
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
                       <th className="px-5 py-3 font-medium">Processing &amp; Scan</th>
                       <th className="px-5 py-3 font-medium">Size</th>
                       <th className="px-5 py-3 font-medium">Uploaded</th>
-                      <th className="px-5 py-3 font-medium text-right">Actions</th>
+                      <th className="px-5 py-3 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-vault-border/70">
                     {files.map((file) => (
                       <tr
                         key={file.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 hover:bg-porcelain-50 md:table-row md:p-0"
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 md:table-row md:p-0"
                       >
-                        <td className="min-w-0 flex-1 font-medium text-navy-900 dark:text-slate-100 md:px-5 md:py-3.5">
+                        <td className="min-w-0 flex-1 font-medium text-vault-ink md:px-5 md:py-3.5">
                           <button
                             type="button"
                             onClick={() => setDetailFile(file)}
-                            className="inline-flex max-w-full items-center gap-2.5 text-left hover:text-electric-600 dark:hover:text-blue-400"
+                            className="inline-flex max-w-full items-center gap-2.5 text-left transition-colors hover:text-philpzo-burgundy dark:hover:text-philpzo-gold"
                           >
                             <FileTypeIcon extension={file.extension} category={file.category} />
                             <span className="truncate">{file.original_filename}</span>

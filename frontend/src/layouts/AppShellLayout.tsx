@@ -109,7 +109,7 @@ export function AppShellLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-porcelain-50 text-vault-ink">
+    <div className="flex min-h-screen bg-porcelain-50 text-vault-ink dark:bg-[#0C0A0C]">
       <Sidebar isMobileOpen={isMobileOpen} onCloseMobile={closeMobile} />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -124,13 +124,13 @@ export function AppShellLayout() {
           isLoggingOut={isLoggingOut}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
           <Outlet context={{ user } satisfies AppShellContext} />
         </main>
 
-        <footer className="border-t border-vault-border bg-white/80 px-4 py-3 text-center text-[11px] text-vault-muted dark:bg-slate-900/90 sm:px-6 lg:px-8">
+        <footer className="border-t border-vault-border bg-[#FCFBF8]/85 px-4 py-3.5 text-center text-[11px] tracking-wide text-vault-muted dark:bg-[#120E12]/85 sm:px-6 lg:px-8">
           CloudVault — A product by{" "}
-          <span className="font-semibold text-philpzo-burgundy dark:text-[#E5A4BC]">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
+          <span className="font-semibold text-philpzo-burgundy dark:text-[#D6A84B]">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
         </footer>
       </div>
 
@@ -163,17 +163,17 @@ export function AppShellLayout() {
         <div className="space-y-3">
           <div className="flex items-center justify-between rounded-lg border border-vault-border bg-porcelain-50 p-3.5">
             <div>
-              <p className="text-sm font-semibold text-navy-900">{user.full_name}</p>
+              <p className="text-sm font-semibold text-navy-900 dark:text-stone-100">{user.full_name}</p>
               <p className="text-xs text-vault-muted">{user.email}</p>
             </div>
             <Badge variant={user.email_verified ? "success" : "warning"}>
               {user.email_verified ? "Verified" : "Unverified"}
             </Badge>
           </div>
-          <div className="space-y-1.5 rounded-lg border border-vault-border bg-white p-3 text-xs">
+          <div className="space-y-1.5 rounded-lg border border-vault-border bg-white p-3 text-xs dark:bg-[#161216]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-vault-muted">Storage Used</span>
-              <span className="font-medium text-navy-900">
+              <span className="font-medium text-navy-900 dark:text-stone-100">
                 {user.storage_quota
                   ? `${formatBytes(user.storage_quota.used_storage_bytes)} / ${formatBytes(user.storage_quota.max_storage_bytes)}`
                   : "Unavailable"}
@@ -181,7 +181,7 @@ export function AppShellLayout() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-vault-muted">Member Since</span>
-              <span className="font-medium text-navy-900">
+              <span className="font-medium text-navy-900 dark:text-stone-100">
                 {new Date(user.created_at).toLocaleDateString()}
               </span>
             </div>

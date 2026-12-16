@@ -127,18 +127,21 @@ export function SharingPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header & Actions */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+      {/* Editorial Top Summary Strip */}
+      <Card className="overflow-hidden border-vault-border/90">
+        <CardContent className="flex flex-col gap-4 bg-philpzo-ivory-light/60 p-5 dark:bg-porcelain-100/50 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-navy-900 dark:text-slate-100">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-philpzo-burgundy dark:text-philpzo-gold">
+              Outbound Access Control
+            </p>
+            <h2 className="mt-0.5 font-serif text-xl font-semibold tracking-tight text-vault-ink">
               Controlled Share Links &amp; Expiry Management
             </h2>
             <p className="mt-1 text-xs text-vault-muted">
               Every download validates token hash, expiry, file availability, and revocation in real time.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
               size="sm"
               variant="outline"
@@ -154,42 +157,40 @@ export function SharingPage() {
             </Button>
           </div>
         </CardContent>
+        <div className="grid divide-y divide-vault-border/70 border-t border-vault-border/70 bg-white dark:bg-porcelain-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center justify-between px-5 py-3.5">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-vault-muted">
+                Active Links
+              </p>
+              <p className="mt-0.5 font-serif text-2xl font-semibold text-vault-ink">{activeCount}</p>
+            </div>
+            <Badge variant="success">Active</Badge>
+          </div>
+          <div className="flex items-center justify-between px-5 py-3.5">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-vault-muted">
+                Expired Links
+              </p>
+              <p className="mt-0.5 font-serif text-2xl font-semibold text-vault-ink">{expiredCount}</p>
+            </div>
+            <Badge variant="neutral">Expired</Badge>
+          </div>
+          <div className="flex items-center justify-between px-5 py-3.5">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-vault-muted">
+                Revoked Links
+              </p>
+              <p className="mt-0.5 font-serif text-2xl font-semibold text-vault-ink">{revokedCount}</p>
+            </div>
+            <Badge variant="danger">Revoked</Badge>
+          </div>
+        </div>
       </Card>
 
-      {/* Live Status Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="border-b-0 pb-2">
-            <div className="flex items-center justify-between">
-              <CardDescription>Active Links</CardDescription>
-              <Badge variant="success">Active</Badge>
-            </div>
-            <CardTitle className="text-xl">{activeCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="border-b-0 pb-2">
-            <div className="flex items-center justify-between">
-              <CardDescription>Expired Links</CardDescription>
-              <Badge variant="neutral">Expired</Badge>
-            </div>
-            <CardTitle className="text-xl">{expiredCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="border-b-0 pb-2">
-            <div className="flex items-center justify-between">
-              <CardDescription>Revoked Links</CardDescription>
-              <Badge variant="danger">Revoked</Badge>
-            </div>
-            <CardTitle className="text-xl">{revokedCount}</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-
       {/* Filter Tabs */}
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-2 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vault-border bg-white px-4 py-3 shadow-subtle dark:bg-porcelain-100">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-medium text-vault-muted">Status:</span>
           {(["all", "active", "expired", "revoked"] as const).map((tab) => (
             <button
@@ -197,17 +198,20 @@ export function SharingPage() {
               type="button"
               onClick={() => setFilter(tab)}
               className={cn(
-                "rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors",
+                "rounded-full border px-3 py-1 text-xs font-medium capitalize transition-all",
                 filter === tab
-                  ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
-                  : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800",
+                  ? "border-philpzo-burgundy bg-philpzo-burgundy text-white shadow-subtle dark:border-philpzo-gold dark:bg-philpzo-gold dark:text-[#181316]"
+                  : "border-vault-border bg-white text-vault-body hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200",
               )}
             >
               {tab}
             </button>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+        <span className="font-mono text-[11px] font-medium text-vault-muted">
+          {visibleShares.length} shown
+        </span>
+      </div>
 
       {error ? (
         <div
@@ -236,8 +240,10 @@ export function SharingPage() {
         />
       ) : (
         <Card>
-          <CardHeader>
-            <CardTitle>Managed Share Links ({visibleShares.length})</CardTitle>
+          <CardHeader className="bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
+            <CardTitle className="font-serif text-lg tracking-tight">
+              Managed Share Links ({visibleShares.length})
+            </CardTitle>
             <CardDescription>
               Monitor access counts, expiry windows, and revoke links immediately
             </CardDescription>
@@ -248,11 +254,11 @@ export function SharingPage() {
               return (
                 <div
                   key={share.id}
-                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="space-y-1 min-w-0">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+                      <span className="truncate text-sm font-semibold text-vault-ink">
                         {share.resource_name || share.filename}
                       </span>
                       <Badge variant={badge.variant}>{badge.label}</Badge>

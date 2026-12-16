@@ -8,13 +8,13 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-navy-900 text-white hover:bg-navy-800 shadow-subtle dark:bg-electric-600 dark:hover:bg-electric-500",
-        accent: "bg-electric-500 text-white hover:bg-electric-600 shadow-subtle",
+        primary: "bg-philpzo-burgundy text-white hover:bg-philpzo-burgundy-dark shadow-subtle dark:bg-philpzo-gold dark:text-[#181316] dark:hover:bg-[#E2B85C]",
+        accent: "bg-electric-600 text-white hover:bg-electric-700 shadow-subtle",
         secondary:
-          "bg-porcelain-100 text-navy-900 border border-vault-border hover:bg-porcelain-200 dark:text-slate-100",
+          "bg-porcelain-100 text-vault-ink border border-vault-border hover:bg-porcelain-200",
         outline:
-          "border border-vault-border bg-white text-navy-900 hover:bg-porcelain-50 hover:border-slate-300 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:border-slate-600",
-        ghost: "text-vault-body hover:bg-porcelain-100 hover:text-navy-900 dark:hover:text-slate-100",
+          "border border-vault-border bg-[#FCFBF8] text-vault-ink hover:bg-porcelain-100 dark:bg-[#1A151A] dark:text-[#F4EFE6] dark:hover:bg-[#241D24]",
+        ghost: "text-vault-body hover:bg-porcelain-100 hover:text-vault-ink",
         danger: "bg-red-600 text-white hover:bg-red-700 shadow-subtle",
       },
       size: {
