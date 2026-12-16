@@ -122,9 +122,9 @@ function InsideTheVaultStage() {
   const [activeTab, setActiveTab] = useState<VaultTabId>("explorer");
 
   return (
-    <div className="mt-10 overflow-hidden rounded-2xl border border-vault-border bg-[#FCFBF8] shadow-elevated dark:border-[#30252E] dark:bg-[#130F13]">
+    <div className="mt-10 overflow-hidden rounded-2xl border border-vault-border/25 bg-[#FCFBF8]/95 shadow-elevated backdrop-blur-sm dark:border-[#30252E]/50 dark:bg-[#130F13]/95">
       {/* Stage Top Bar & Tabs */}
-      <div className="flex flex-col justify-between gap-3 border-b border-vault-border bg-porcelain-50/90 px-4 py-3.5 dark:border-[#30252E] dark:bg-[#191318] sm:flex-row sm:items-center sm:px-6">
+      <div className="flex flex-col justify-between gap-3 border-b border-vault-border/25 bg-porcelain-50/80 px-4 py-3.5 dark:border-[#30252E]/50 dark:bg-[#191318]/80 sm:flex-row sm:items-center sm:px-6">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-philpzo-burgundy dark:bg-philpzo-gold" />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-vault-muted">
@@ -135,7 +135,7 @@ function InsideTheVaultStage() {
         <div
           role="tablist"
           aria-label="Inside the Vault workspace previews"
-          className="inline-flex flex-wrap gap-1.5 rounded-xl border border-vault-border/80 bg-white/80 p-1 dark:border-[#30252E] dark:bg-[#100C10]"
+          className="inline-flex flex-wrap gap-1.5 rounded-xl bg-white/80 p-1 dark:bg-[#100C10]/80"
         >
           {VAULT_TABS.map((tab) => {
             const selected = activeTab === tab.id;
@@ -184,9 +184,9 @@ function InsideTheVaultStage() {
               </ul>
             </div>
 
-            <div className="rounded-xl border border-vault-border bg-white p-4 shadow-card dark:border-[#30252E] dark:bg-[#191419] lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vault-border/70 pb-3 dark:border-[#30252E]">
-                <div className="flex items-center gap-2 rounded-lg border border-vault-border bg-porcelain-50 px-3 py-1.5 text-xs text-vault-muted dark:border-[#30252E] dark:bg-[#120E12]">
+            <div className="rounded-xl bg-white p-4 shadow-card dark:bg-[#191419] lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vault-border/25 pb-3 dark:border-[#30252E]/50">
+                <div className="flex items-center gap-2 rounded-lg bg-porcelain-50 px-3 py-1.5 text-xs text-vault-muted dark:bg-[#120E12]">
                   <Search className="h-3.5 w-3.5" />
                   <span>Search files &amp; folders...</span>
                 </div>
@@ -326,8 +326,8 @@ function InsideTheVaultStage() {
               </ul>
             </div>
 
-            <div className="rounded-xl border border-vault-border bg-white p-4 shadow-card dark:border-[#30252E] dark:bg-[#191419] lg:col-span-7">
-              <div className="flex items-center gap-1.5 border-b border-vault-border/70 pb-3 text-xs text-vault-muted dark:border-[#30252E]">
+            <div className="rounded-xl bg-white p-4 shadow-card dark:bg-[#191419] lg:col-span-7">
+              <div className="flex items-center gap-1.5 border-b border-vault-border/25 pb-3 text-xs text-vault-muted dark:border-[#30252E]/50">
                 <Folder className="h-3.5 w-3.5 text-philpzo-burgundy dark:text-philpzo-gold" />
                 <span>My Vault</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -337,7 +337,7 @@ function InsideTheVaultStage() {
               </div>
 
               <div className="mt-3 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between rounded-lg border border-vault-border/80 bg-porcelain-50/70 px-3.5 py-2.5 dark:border-[#30252E] dark:bg-[#120E12]">
+                <div className="flex items-center justify-between rounded-lg bg-porcelain-50/80 px-3.5 py-2.5 dark:bg-[#120E12]">
                   <div className="flex items-center gap-2.5">
                     <FolderLock className="h-4 w-4 text-electric-600 dark:text-blue-400" />
                     <div>
@@ -352,7 +352,7 @@ function InsideTheVaultStage() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between rounded-lg border border-vault-border/80 bg-porcelain-50/70 px-3.5 py-2.5 dark:border-[#30252E] dark:bg-[#120E12]">
+                <div className="flex items-center justify-between rounded-lg bg-porcelain-50/80 px-3.5 py-2.5 dark:bg-[#120E12]">
                   <div className="flex items-center gap-2.5">
                     <FolderLock className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
                     <div>
@@ -377,9 +377,9 @@ export function LandingPage() {
   const { isAuthenticated } = useAuth();
 
   return (
-    <div className="bg-[#FCFBF8] text-vault-ink dark:bg-[#0C0A0C]">
+    <div className="bg-transparent text-vault-ink">
       {/* 1. Asymmetric Obsidian & Burgundy Architectural Hero */}
-      <section className="relative overflow-hidden border-b border-[#2C212A] bg-[#141013] pt-10 text-[#FCFBF8]">
+      <section className="relative overflow-hidden border-b border-vault-border/25 bg-[#141013] pt-10 text-[#FCFBF8] dark:border-[#2C212A]/60">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,rgba(85,38,58,0.45),transparent_50%),radial-gradient(circle_at_82%_32%,rgba(214,168,75,0.14),transparent_45%)]"
@@ -395,7 +395,7 @@ export function LandingPage() {
         />
 
         <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-24">
-          <div className="lg:col-span-7">
+          <div className="animate-vault-enter lg:col-span-7">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-philpzo-gold/30 bg-[#1F171D] px-3.5 py-1.5 text-xs font-medium text-philpzo-gold-soft">
               <Sparkles className="h-3.5 w-3.5 text-philpzo-gold" />
               CloudVault — A product by PHILPZO
@@ -475,7 +475,7 @@ export function LandingPage() {
       </section>
 
       {/* 2. Product Intro + Interactive "Inside the Vault" Stage */}
-      <section id="features" className="border-b border-vault-border py-16 md:py-24 dark:border-[#30252E]">
+      <section id="features" className="border-b border-vault-border/25 py-16 md:py-24 dark:border-[#30252E]/50">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
@@ -494,12 +494,12 @@ export function LandingPage() {
           <InsideTheVaultStage />
 
           {/* Architectural Capability Index */}
-          <div className="mt-14 grid gap-x-8 gap-y-10 border-t border-vault-border pt-12 dark:border-[#30252E] sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid gap-x-8 gap-y-10 border-t border-vault-border/25 pt-12 dark:border-[#30252E]/50 sm:grid-cols-2 lg:grid-cols-3">
             {STORAGE_FEATURES.map((feature) => {
               const Icon = feature.icon;
               return (
                 <div key={feature.title} className="group space-y-2.5">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-philpzo-burgundy/20 bg-philpzo-ivory-light text-philpzo-burgundy transition-colors group-hover:border-philpzo-burgundy/40 dark:border-philpzo-gold/25 dark:bg-[#191318] dark:text-philpzo-gold">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-philpzo-ivory-light text-philpzo-burgundy transition-transform duration-300 group-hover:-translate-y-0.5 dark:bg-[#191318] dark:text-philpzo-gold">
                     <Icon className="h-5 w-5" />
                   </div>
                   <h3 className="font-display text-base font-bold text-vault-ink">
@@ -518,7 +518,7 @@ export function LandingPage() {
       {/* 3. Asymmetric Sharing Blueprint Comparison */}
       <section
         id="sharing-modes"
-        className="border-b border-vault-border bg-porcelain-50 py-16 md:py-24 dark:border-[#30252E] dark:bg-[#110D11]"
+        className="border-b border-vault-border/25 bg-porcelain-100/45 py-16 md:py-24 dark:border-[#30252E]/50 dark:bg-white/[0.02]"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
@@ -579,7 +579,7 @@ export function LandingPage() {
             </div>
 
             {/* Secondary Blueprint: View & Download (5 cols) */}
-            <div className="flex flex-col justify-between rounded-2xl border border-vault-border bg-[#FCFBF8] p-6 shadow-card dark:border-[#30252E] dark:bg-[#191419] sm:p-8 lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-2xl bg-[#FCFBF8] p-6 shadow-card dark:bg-[#191419] sm:p-8 lg:col-span-5">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2.5 font-display text-lg font-bold text-vault-ink">
@@ -595,7 +595,7 @@ export function LandingPage() {
                   Designed for approved deliverables, client assets, and ongoing folder handoffs where verified recipients need original files.
                 </p>
 
-                <ul className="mt-6 space-y-3 border-t border-vault-border/80 pt-5 text-sm text-vault-ink dark:border-[#30252E]">
+                <ul className="mt-6 space-y-3 border-t border-vault-border/25 pt-5 text-sm text-vault-ink dark:border-[#30252E]/50">
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-electric-600 dark:text-blue-400" />
                     <span>Preserves original file bytes, formatting, and integrity.</span>
@@ -616,7 +616,7 @@ export function LandingPage() {
       </section>
 
       {/* 4. Four-Stage Horizontal Editorial Workflow */}
-      <section id="how-it-works" className="border-b border-vault-border py-16 md:py-24 dark:border-[#30252E]">
+      <section id="how-it-works" className="border-b border-vault-border/25 py-16 md:py-24 dark:border-[#30252E]/50">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-philpzo-burgundy dark:text-philpzo-gold">
@@ -630,7 +630,7 @@ export function LandingPage() {
           <div className="relative mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 right-0 top-5 hidden h-px bg-vault-border dark:bg-[#30252E] lg:block"
+              className="pointer-events-none absolute left-0 right-0 top-5 hidden h-px bg-vault-border/35 dark:bg-[#30252E]/60 lg:block"
             />
             {STEPS.map((item) => (
               <div key={item.step} className="relative space-y-3">
@@ -652,7 +652,7 @@ export function LandingPage() {
       {/* 5. Supported Previews Strip */}
       <section
         id="previews"
-        className="border-b border-vault-border bg-porcelain-50 py-14 sm:py-16 dark:border-[#30252E] dark:bg-[#110D11]"
+        className="border-b border-vault-border/25 bg-porcelain-100/45 py-14 sm:py-16 dark:border-[#30252E]/50 dark:bg-white/[0.02]"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -675,7 +675,7 @@ export function LandingPage() {
               return (
                 <div
                   key={fmt.label}
-                  className="flex items-center gap-3.5 rounded-xl border border-vault-border bg-[#FCFBF8] p-4 dark:border-[#30252E] dark:bg-[#191419]"
+                  className="flex items-center gap-3.5 rounded-xl bg-[#FCFBF8] p-4 shadow-subtle transition-transform duration-200 hover:-translate-y-0.5 dark:bg-[#191419]"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-philpzo-ivory-light text-philpzo-burgundy dark:bg-[#251B22] dark:text-philpzo-gold">
                     <Icon className="h-5 w-5" />
@@ -692,9 +692,9 @@ export function LandingPage() {
       </section>
 
       {/* 6. Light & Dark Theme Highlight */}
-      <section className="border-b border-vault-border py-14 sm:py-16 dark:border-[#30252E]">
+      <section className="border-b border-vault-border/25 py-14 sm:py-16 dark:border-[#30252E]/50">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-8 rounded-2xl border border-vault-border bg-[#FCFBF8] p-6 dark:border-[#30252E] dark:bg-[#151015] sm:p-8 lg:grid-cols-12 lg:items-center">
+          <div className="grid gap-8 rounded-2xl bg-[#FCFBF8]/90 p-6 shadow-card dark:bg-[#151015]/90 sm:p-8 lg:grid-cols-12 lg:items-center">
             <div className="space-y-2.5 lg:col-span-6">
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-philpzo-burgundy dark:text-philpzo-gold">
                 Adaptive Screen Modes
@@ -708,17 +708,17 @@ export function LandingPage() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3 lg:col-span-6">
-              <div className="rounded-xl border border-[#DED5C7] bg-[#FCFBF8] p-4 text-[#181316]">
+              <div className="rounded-xl bg-[#FCFBF8] p-4 text-[#181316] shadow-subtle">
                 <Sun className="h-4 w-4 text-philpzo-burgundy" />
                 <p className="mt-2.5 text-xs font-bold">Light Mode</p>
                 <p className="mt-1 text-[11px] text-[#6A605C]">Warm porcelain ivory</p>
               </div>
-              <div className="rounded-xl border border-[#30252E] bg-[#141013] p-4 text-[#F4EFE6]">
+              <div className="rounded-xl bg-[#141013] p-4 text-[#F4EFE6] shadow-subtle">
                 <Moon className="h-4 w-4 text-philpzo-gold" />
                 <p className="mt-2.5 text-xs font-bold">Dark Mode</p>
                 <p className="mt-1 text-[11px] text-[#A2969C]">Obsidian &amp; antique gold</p>
               </div>
-              <div className="rounded-xl border border-vault-border bg-porcelain-100 p-4 text-vault-ink dark:border-[#30252E] dark:bg-[#1E171D]">
+              <div className="rounded-xl bg-porcelain-100 p-4 text-vault-ink shadow-subtle dark:bg-[#1E171D]">
                 <Monitor className="h-4 w-4 text-electric-600 dark:text-blue-400" />
                 <p className="mt-2.5 text-xs font-bold">System Default</p>
                 <p className="mt-1 text-[11px] text-vault-muted">Syncs with OS</p>

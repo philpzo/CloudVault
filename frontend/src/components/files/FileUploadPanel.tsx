@@ -225,8 +225,8 @@ export function FileUploadPanel({
   }
 
   return (
-    <Card className="overflow-hidden border-vault-border/90">
-      <CardHeader className="flex-row items-center justify-between space-y-0 bg-philpzo-ivory-light/60 dark:bg-porcelain-100/50">
+    <Card className="overflow-hidden">
+      <CardHeader className="flex-row items-center justify-between space-y-0 border-vault-border/30 bg-porcelain-100/60 dark:bg-white/[0.035]">
         <div>
           <CardTitle className="font-serif text-lg tracking-tight">Private Object Upload</CardTitle>
           <CardDescription>
@@ -282,15 +282,15 @@ export function FileUploadPanel({
             "relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-all duration-200",
             isDragging
               ? "border-philpzo-burgundy bg-philpzo-ivory/85 shadow-elevated ring-2 ring-philpzo-burgundy/20 dark:border-philpzo-gold dark:bg-philpzo-gold/10 dark:ring-philpzo-gold/25"
-              : "border-vault-border bg-philpzo-ivory-light/60 hover:border-philpzo-burgundy/50 hover:bg-philpzo-ivory-light dark:bg-porcelain-100/40 dark:hover:border-philpzo-gold/50 dark:hover:bg-porcelain-100/70",
+              : "border-vault-border/50 bg-porcelain-100/60 hover:border-philpzo-burgundy/50 hover:bg-porcelain-100/80 dark:bg-white/[0.03] dark:hover:border-philpzo-gold/50 dark:hover:bg-white/[0.05]",
           )}
         >
           <div
             className={cn(
-              "mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl border shadow-subtle transition-transform duration-200",
+              "mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-200",
               isDragging
-                ? "scale-105 border-philpzo-burgundy/40 bg-philpzo-burgundy text-white dark:border-philpzo-gold/50 dark:bg-philpzo-gold dark:text-[#181316]"
-                : "border-vault-border bg-white text-philpzo-burgundy dark:bg-porcelain-200 dark:text-philpzo-gold",
+                ? "scale-105 bg-philpzo-burgundy text-white dark:bg-philpzo-gold dark:text-[#181316]"
+                : "bg-[#FCFBF8]/90 text-philpzo-burgundy shadow-subtle dark:bg-white/[0.06] dark:text-philpzo-gold",
             )}
           >
             <FileUp className="h-5 w-5" />
@@ -349,7 +349,7 @@ export function FileUploadPanel({
                 return (
                   <div
                     key={item.localId}
-                    className="rounded-xl border border-vault-border bg-white p-3.5 shadow-subtle transition-colors dark:bg-porcelain-100"
+                    className="rounded-xl bg-porcelain-100/60 p-3.5 transition-colors dark:bg-white/[0.035]"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">

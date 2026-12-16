@@ -226,11 +226,11 @@ export function WorkspaceCollectionPage({ mode }: WorkspaceCollectionPageProps) 
               />
             </div>
           ) : (
-            <div className="divide-y divide-vault-border/70">
+            <div className="divide-y divide-vault-border/30">
               {files.map((file) => (
                 <div
                   key={file.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-porcelain-50/70"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-porcelain-100/60 dark:hover:bg-white/[0.035]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <FileTypeIcon extension={file.extension} category={file.category} />

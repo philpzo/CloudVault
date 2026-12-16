@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Lock, ShieldCheck } from "lucide-react";
 import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
+import { VaultAmbientVFX } from "@/components/common/VaultAmbientVFX";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -52,11 +53,12 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-porcelain-50 px-4 py-14">
-      <div className="absolute right-4 top-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-porcelain-50 px-4 py-14 dark:bg-[#0C0A0C]">
+      <VaultAmbientVFX variant="auth" />
+      <div className="absolute right-4 top-4 z-10">
         <ScreenTypeSelector variant="compact" />
       </div>
-      <div className="w-full max-w-md space-y-6">
+      <div className="relative z-10 w-full max-w-md space-y-6">
         <div className="flex items-center justify-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-white dark:bg-philpzo-burgundy">
             <ShieldCheck className="h-5 w-5" />
@@ -64,7 +66,7 @@ export function ResetPasswordPage() {
           <span className="text-xl font-bold tracking-tight text-navy-900 dark:text-slate-100">CloudVault</span>
         </div>
 
-        <Card className="shadow-elevated">
+        <Card className="shadow-elevated border-0 bg-[#FCFBF8]/95 dark:bg-[#151115]/90 backdrop-blur-md">
           <CardHeader>
             <CardTitle className="text-xl">Choose a new password</CardTitle>
             <CardDescription>

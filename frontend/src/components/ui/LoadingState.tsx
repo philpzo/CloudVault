@@ -4,7 +4,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-md bg-porcelain-200", className)}
+      className={cn("animate-pulse rounded-md bg-porcelain-200 dark:bg-white/[0.06]", className)}
     />
   );
 }
@@ -25,7 +25,7 @@ export function LoadingState({
       role="status"
       aria-label={label}
       className={cn(
-        "space-y-3 rounded-xl border border-vault-border bg-white p-5 dark:bg-slate-900",
+        "space-y-3 rounded-2xl bg-[#FCFBF8]/90 p-5 dark:bg-white/[0.03]",
         className,
       )}
     >

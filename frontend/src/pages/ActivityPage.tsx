@@ -170,10 +170,10 @@ export function ActivityPage() {
                       setPage(1);
                     }}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                       active
-                        ? "border-navy-900 bg-navy-900 text-white dark:border-electric-500 dark:bg-electric-600"
-                        : "border-vault-border bg-white text-vault-body hover:bg-porcelain-50 dark:bg-slate-900 dark:hover:bg-slate-800",
+                        ? "bg-navy-900 text-white dark:bg-electric-600"
+                        : "bg-porcelain-100/60 text-vault-body hover:bg-porcelain-200/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]",
                     )}
                   >
                     {filter.label}
@@ -190,7 +190,7 @@ export function ActivityPage() {
                   setSelectedOutcome(e.target.value);
                   setPage(1);
                 }}
-                className="h-9 rounded-md border border-vault-border bg-white px-2.5 py-1.5 text-xs font-medium text-navy-900 dark:bg-slate-900 dark:text-slate-100"
+                className="h-9 rounded-md border border-vault-border/35 bg-[#FCFBF8]/80 px-2.5 py-1.5 text-xs font-medium text-navy-900 dark:bg-white/[0.04] dark:text-slate-100"
               >
                 {OUTCOME_FILTERS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -206,7 +206,7 @@ export function ActivityPage() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search audit events..."
-                  className="h-9 w-full rounded-md border border-vault-border bg-white py-1 pl-8 pr-3 text-xs text-navy-900 placeholder:text-vault-muted focus:border-electric-500 focus:outline-none dark:bg-slate-900 dark:text-slate-100"
+                  className="h-9 w-full rounded-md border border-vault-border/35 bg-[#FCFBF8]/80 py-1 pl-8 pr-3 text-xs text-navy-900 placeholder:text-vault-muted focus:border-electric-500 focus:outline-none dark:bg-white/[0.04] dark:text-slate-100"
                 />
               </div>
             </div>
@@ -265,7 +265,7 @@ export function ActivityPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <ol className="relative ml-3 space-y-6 border-l border-vault-border pl-6">
+            <ol className="relative ml-3 space-y-6 border-l border-vault-border/40 pl-6">
               {events.map((item) => (
                 <li key={item.id} className="relative">
                   <span

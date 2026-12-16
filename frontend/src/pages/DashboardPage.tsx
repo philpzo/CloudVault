@@ -203,7 +203,7 @@ export function DashboardPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:min-w-[230px] sm:grid-cols-1">
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+              <div className="rounded-xl bg-white/[0.05] px-4 py-3">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-400">
                   Vault Inventory
                 </p>
@@ -216,7 +216,7 @@ export function DashboardPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+              <div className="rounded-xl bg-white/[0.05] px-4 py-3">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-400">
                   Controlled Sharing
                 </p>
@@ -316,7 +316,7 @@ export function DashboardPage() {
                 return (
                   <div
                     key={cat.category}
-                    className="rounded-xl border border-vault-border bg-porcelain-50/70 p-3 dark:bg-white/[0.02]"
+                    className="rounded-xl bg-porcelain-100/60 p-3.5 dark:bg-white/[0.04]"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">
@@ -365,11 +365,11 @@ export function DashboardPage() {
             {isLoading ? (
               <LoadingState label="Loading recent activity..." rows={3} />
             ) : summary && summary.recent_activity.length > 0 ? (
-              <ul className="space-y-2.5">
+              <ul className="divide-y divide-vault-border/30">
                 {summary.recent_activity.slice(0, 5).map((event) => (
                   <li
                     key={event.id}
-                    className="flex items-start gap-3 rounded-xl border border-vault-border bg-porcelain-50/70 px-3.5 py-2.5 dark:bg-white/[0.02]"
+                    className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
                   >
                     <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-philpzo-burgundy/10 text-philpzo-burgundy dark:bg-[#D6A84B]/15 dark:text-[#D6A84B]">
                       <Activity className="h-3.5 w-3.5" />
@@ -386,7 +386,7 @@ export function DashboardPage() {
                 ))}
               </ul>
             ) : (
-              <p className="rounded-xl border border-dashed border-vault-border p-4 text-xs text-vault-muted">
+              <p className="rounded-xl bg-porcelain-100/60 p-4 text-xs text-vault-muted dark:bg-white/[0.04]">
                 No recent file activity recorded yet.
               </p>
             )}
@@ -418,14 +418,14 @@ export function DashboardPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="hidden md:table-header-group">
-                  <tr className="border-b border-vault-border text-xs text-vault-muted">
+                  <tr className="border-b border-vault-border/30 text-xs text-vault-muted">
                     <th className="pb-2.5 font-medium">File Name</th>
                     <th className="pb-2.5 font-medium">Type</th>
                     <th className="pb-2.5 font-medium">Size</th>
                     <th className="pb-2.5 font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-vault-border/70">
+                <tbody className="divide-y divide-vault-border/30">
                   {recentFiles.map((file) => (
                     <tr
                       key={file.id}

@@ -87,7 +87,7 @@ export function StorageOverviewPage() {
                   return (
                     <div
                       key={cat.category}
-                      className="rounded-xl border border-vault-border bg-porcelain-50 p-4"
+                      className="rounded-xl bg-porcelain-100/60 p-4 dark:bg-white/[0.04]"
                     >
                       <div className="flex items-center gap-2">
                         <span className={`h-3 w-3 rounded-sm ${meta.color}`} />

@@ -90,7 +90,7 @@ export function AccountSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vault-border bg-porcelain-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-porcelain-100/60 p-4 dark:bg-white/[0.04]">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-philpzo-burgundy text-white">
                 <UserCheck className="h-5 w-5" />
@@ -124,8 +124,8 @@ export function AccountSettingsPage() {
 
           {verifyNotice ? <p className="text-xs text-electric-700">{verifyNotice}</p> : null}
 
-          <div className="space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-vault-border px-3.5 py-2.5">
+          <div className="divide-y divide-vault-border/30 rounded-xl bg-[#FCFBF8]/80 px-4 text-xs dark:bg-white/[0.03]">
+            <div className="flex items-center justify-between gap-2 py-3">
               <span className="text-vault-body">Sign-In Methods</span>
               <span className="font-semibold capitalize text-navy-900 dark:text-slate-100">
                 {(user.auth_providers && user.auth_providers.length > 0
@@ -134,7 +134,7 @@ export function AccountSettingsPage() {
                 ).join(", ")}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-vault-border px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2 py-3">
               <span className="inline-flex items-center gap-1.5 text-vault-body">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 Member Since

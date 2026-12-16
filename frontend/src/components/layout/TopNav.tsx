@@ -39,14 +39,14 @@ export function TopNav({
     "hidden h-9 items-center gap-1.5 rounded-full bg-philpzo-burgundy px-3.5 text-xs font-semibold text-white shadow-subtle transition-colors hover:bg-philpzo-burgundy-dark sm:inline-flex";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-vault-border bg-[#FCFBF8]/90 backdrop-blur-md dark:bg-[#120E12]/90">
+    <header className="sticky top-0 z-30 border-b border-vault-border/25 bg-[#FCFBF8]/80 backdrop-blur-md dark:bg-[#120E12]/80">
       <div className="flex h-16 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-vault-border bg-white/80 text-vault-ink transition-colors hover:bg-porcelain-100 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:bg-white/10 lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-porcelain-100/70 text-vault-ink transition-colors hover:bg-porcelain-200/70 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:bg-white/10 lg:hidden"
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -63,7 +63,7 @@ export function TopNav({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <form
             onSubmit={handleSearchSubmit}
-            className="hidden items-center gap-2 rounded-full border border-vault-border bg-porcelain-50/80 px-3.5 py-1.5 text-xs transition-colors focus-within:border-philpzo-burgundy focus-within:bg-white dark:bg-white/[0.04] dark:focus-within:border-philpzo-gold dark:focus-within:bg-[#181318] md:flex"
+            className="hidden items-center gap-2 rounded-full border border-vault-border/25 bg-porcelain-100/60 px-3.5 py-1.5 text-xs transition-colors focus-within:border-philpzo-burgundy/60 focus-within:bg-white dark:bg-white/[0.04] dark:focus-within:border-philpzo-gold/60 dark:focus-within:bg-[#181318] md:flex"
           >
             <Search className="h-3.5 w-3.5 shrink-0 text-vault-muted" />
             <input
@@ -93,7 +93,7 @@ export function TopNav({
             onClick={() => setMobileSearchOpen((prev) => !prev)}
             aria-label={mobileSearchOpen ? "Close file search" : "Search files"}
             aria-expanded={mobileSearchOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-vault-border bg-white/80 text-vault-ink transition-colors hover:bg-porcelain-100 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:bg-white/10 md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-porcelain-100/70 text-vault-ink transition-colors hover:bg-porcelain-200/70 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:bg-white/10 md:hidden"
           >
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
@@ -104,7 +104,7 @@ export function TopNav({
             type="button"
             onClick={onOpenProfileModal}
             aria-label="View user profile"
-            className="flex h-9 items-center gap-2 rounded-full border border-vault-border bg-white/80 px-2 transition-colors hover:bg-porcelain-100 dark:bg-white/[0.04] dark:hover:bg-white/10 sm:px-2.5"
+            className="flex h-9 items-center gap-2 rounded-full bg-porcelain-100/70 px-2 transition-colors hover:bg-porcelain-200/70 dark:bg-white/[0.05] dark:hover:bg-white/10 sm:px-2.5"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-philpzo-burgundy text-white sm:h-7 sm:w-7">
               <User className="h-3.5 w-3.5" />
@@ -124,7 +124,7 @@ export function TopNav({
             onClick={onLogout}
             disabled={isLoggingOut}
             aria-label="Sign out"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-vault-border bg-white/80 px-2.5 text-xs font-medium text-vault-ink transition-colors hover:bg-porcelain-100 disabled:opacity-60 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:bg-white/10 sm:px-3"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-porcelain-100/70 px-2.5 text-xs font-medium text-vault-ink transition-colors hover:bg-porcelain-200/70 disabled:opacity-60 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:bg-white/10 sm:px-3"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{isLoggingOut ? "Signing out..." : "Sign out"}</span>
@@ -133,7 +133,7 @@ export function TopNav({
       </div>
 
       {mobileSearchOpen ? (
-        <div className="border-t border-vault-border bg-porcelain-50/95 px-3 py-2.5 dark:bg-[#161216]/95 md:hidden">
+        <div className="border-t border-vault-border/25 bg-porcelain-50/95 px-3 py-2.5 dark:bg-[#161216]/95 md:hidden">
           <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-vault-muted" />
@@ -143,7 +143,7 @@ export function TopNav({
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Search your files..."
                 aria-label="Mobile file search"
-                className="h-9 w-full rounded-full border border-vault-border bg-white pl-8 pr-3 text-sm text-vault-ink placeholder:text-vault-muted focus:border-philpzo-burgundy focus:outline-none dark:bg-[#1E181E] dark:text-stone-100 dark:focus:border-philpzo-gold"
+                className="h-9 w-full rounded-full border border-vault-border/30 bg-white pl-8 pr-3 text-sm text-vault-ink placeholder:text-vault-muted focus:border-philpzo-burgundy focus:outline-none dark:bg-[#1E181E] dark:text-stone-100 dark:focus:border-philpzo-gold"
               />
             </div>
             <button

@@ -74,7 +74,7 @@ interface SidebarProps {
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-[#161216] text-stone-200">
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-5">
         <NavLink to="/" onClick={onNavigate} className="focus:outline-none">
           <CloudVaultLogo size="sm" inverted showTagline />
         </NavLink>
@@ -123,7 +123,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="shrink-0 space-y-3 border-t border-white/10 bg-[#120E12]/70 p-4">
+      <div className="shrink-0 space-y-3 border-t border-white/[0.06] bg-[#120E12]/70 p-4">
         <div>
           <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-400">
             Screen Type
@@ -131,7 +131,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <ScreenTypeSelector variant="segmented" inverted />
         </div>
 
-        <div className="rounded-xl border border-[#D6A84B]/20 bg-white/[0.04] px-3 py-2.5 text-[11px]">
+        <div className="rounded-xl bg-white/[0.04] px-3 py-2.5 text-[11px]">
           <div className="flex items-center gap-1.5 font-semibold text-[#D6A84B]">
             <Lock className="h-3.5 w-3.5" />
             <span>Private Cloud Vault</span>
@@ -155,7 +155,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
   return (
     <>
-      <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-[#161216] lg:block">
+      <aside className="relative z-20 hidden w-64 shrink-0 bg-[#161216] lg:block">
         <SidebarContent />
       </aside>
 

@@ -195,7 +195,7 @@ export function FilesPage() {
       ) : null}
 
       {/* File Toolbar */}
-      <Card className="border-vault-border/90">
+      <Card>
         <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="w-full lg:max-w-sm">
@@ -224,7 +224,7 @@ export function FilesPage() {
                     setSortBy(e.target.value as "date" | "name" | "size");
                     setPage(1);
                   }}
-                  className="h-8 rounded-lg border border-vault-border bg-white px-2.5 text-xs font-medium text-vault-ink transition-colors focus:border-philpzo-burgundy focus:outline-none dark:bg-porcelain-100 dark:focus:border-philpzo-gold"
+                  className="h-8 rounded-lg border border-vault-border/40 bg-porcelain-100/60 px-2.5 text-xs font-medium text-vault-ink transition-colors focus:border-philpzo-burgundy focus:outline-none dark:bg-white/[0.035] dark:focus:border-philpzo-gold"
                 >
                   <option value="date">Sort: Date</option>
                   <option value="name">Sort: Name</option>
@@ -247,7 +247,7 @@ export function FilesPage() {
               <div
                 role="group"
                 aria-label="Display layout"
-                className="inline-flex rounded-lg border border-vault-border bg-porcelain-100/80 p-0.5 dark:bg-porcelain-200/70"
+                className="inline-flex rounded-lg bg-porcelain-100/60 p-0.5 dark:bg-white/[0.035]"
               >
                 <button
                   type="button"
@@ -293,7 +293,7 @@ export function FilesPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-vault-border/70 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-vault-border/30 pt-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 text-xs font-medium text-vault-muted">Category:</span>
               {CATEGORIES.map((category) => {
@@ -307,10 +307,10 @@ export function FilesPage() {
                       setPage(1);
                     }}
                     className={cn(
-                      "rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                      "rounded-full px-3 py-1 text-xs font-medium transition-all",
                       isActive
-                        ? "border-philpzo-burgundy bg-philpzo-burgundy text-white shadow-subtle dark:border-philpzo-gold dark:bg-philpzo-gold dark:text-[#181316]"
-                        : "border-vault-border bg-white text-vault-body hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200",
+                        ? "bg-philpzo-burgundy text-white shadow-subtle dark:bg-philpzo-gold dark:text-[#181316]"
+                        : "bg-porcelain-100/60 text-vault-body hover:bg-porcelain-100 hover:text-philpzo-burgundy dark:bg-white/[0.035] dark:hover:bg-white/[0.06] dark:hover:text-philpzo-gold",
                     )}
                   >
                     {category.label}
@@ -380,11 +380,11 @@ export function FilesPage() {
               {files.map((file) => (
                 <Card
                   key={file.id}
-                  className="transition-all duration-200 hover:-translate-y-0.5 hover:border-philpzo-burgundy/40 hover:shadow-elevated dark:hover:border-philpzo-gold/40"
+                  className="transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#FCFBF8] hover:shadow-elevated dark:hover:bg-white/[0.055]"
                 >
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-vault-border bg-philpzo-ivory-light dark:bg-porcelain-200">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-porcelain-100/60 dark:bg-white/[0.05]">
                         <FileTypeIcon extension={file.extension} category={file.category} />
                       </div>
                       <FileActionsMenu
@@ -440,7 +440,7 @@ export function FilesPage() {
                         {retryingId === file.id ? "Retrying..." : "Retry Processing"}
                       </button>
                     ) : null}
-                    <div className="mt-3 flex items-center justify-between border-t border-vault-border/70 pt-3 text-xs text-vault-muted">
+                    <div className="mt-3 flex items-center justify-between border-t border-vault-border/30 pt-3 text-xs text-vault-muted">
                       <span>{formatBytes(file.size_bytes)}</span>
                       <span>{new Date(file.created_at).toLocaleDateString()}</span>
                     </div>
@@ -452,7 +452,7 @@ export function FilesPage() {
             <Card>
               <CardContent className="overflow-x-auto p-0">
                 <table className="w-full text-left text-sm">
-                  <thead className="hidden border-b border-vault-border bg-philpzo-ivory-light/70 text-xs text-vault-muted dark:bg-porcelain-100 md:table-header-group">
+                  <thead className="hidden border-b border-vault-border/30 bg-porcelain-100/60 text-xs text-vault-muted dark:bg-white/[0.03] md:table-header-group">
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
@@ -462,11 +462,11 @@ export function FilesPage() {
                       <th className="px-5 py-3 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-vault-border/70">
+                  <tbody className="divide-y divide-vault-border/30">
                     {files.map((file) => (
                       <tr
                         key={file.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 md:table-row md:p-0"
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 transition-colors hover:bg-porcelain-100/60 dark:hover:bg-white/[0.035] md:table-row md:p-0"
                       >
                         <td className="min-w-0 flex-1 font-medium text-vault-ink md:px-5 md:py-3.5">
                           <button
@@ -525,7 +525,7 @@ export function FilesPage() {
 
           {/* Pagination */}
           {totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vault-border bg-white px-4 py-3 text-xs dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FCFBF8]/90 px-4 py-3 text-xs shadow-subtle dark:bg-white/[0.035]">
               <span className="text-vault-muted">
                 Page {page} of {totalPages}
               </span>

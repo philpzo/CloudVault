@@ -241,7 +241,7 @@ export function FoldersPage() {
   return (
     <div className="space-y-5">
       {/* Breadcrumb Navigation & New Folder CTA */}
-      <Card className="border-vault-border/90">
+      <Card>
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <nav aria-label="Folder breadcrumbs" className="flex flex-wrap items-center gap-1.5 text-sm">
             <button
@@ -345,7 +345,7 @@ export function FoldersPage() {
                 {subfolders.map((folder) => (
                   <Card
                     key={folder.id}
-                    className="group transition-all duration-200 hover:-translate-y-0.5 hover:border-philpzo-burgundy/40 hover:shadow-elevated dark:hover:border-philpzo-gold/40"
+                    className="group transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#FCFBF8] hover:shadow-elevated dark:hover:bg-white/[0.055]"
                   >
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-2">
@@ -354,7 +354,7 @@ export function FoldersPage() {
                           onClick={() => setCurrentFolderId(folder.id)}
                           className="flex min-w-0 flex-1 items-center gap-3 text-left"
                         >
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-philpzo-burgundy/20 bg-philpzo-ivory-light text-philpzo-burgundy shadow-subtle transition-colors group-hover:border-philpzo-burgundy/40 dark:border-philpzo-gold/30 dark:bg-philpzo-gold/10 dark:text-philpzo-gold dark:group-hover:border-philpzo-gold/50">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-porcelain-100/60 text-philpzo-burgundy transition-colors group-hover:bg-philpzo-burgundy/10 dark:bg-white/[0.05] dark:text-philpzo-gold dark:group-hover:bg-philpzo-gold/15">
                             <Folder className="h-5 w-5" />
                           </div>
                           <div className="min-w-0">
@@ -435,7 +435,7 @@ export function FoldersPage() {
           {/* Files Inside Active Folder */}
           {files.length > 0 ? (
             <Card>
-              <CardHeader className="bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
+              <CardHeader className="border-vault-border/30 bg-porcelain-100/60 dark:bg-white/[0.03]">
                 <CardTitle className="font-serif text-lg tracking-tight">
                   Files in this location ({files.length})
                 </CardTitle>
@@ -445,7 +445,7 @@ export function FoldersPage() {
               </CardHeader>
               <CardContent className="overflow-x-auto p-0">
                 <table className="w-full text-left text-sm">
-                  <thead className="hidden border-b border-vault-border bg-philpzo-ivory-light/70 text-xs text-vault-muted dark:bg-porcelain-100 md:table-header-group">
+                  <thead className="hidden border-b border-vault-border/30 bg-porcelain-100/60 text-xs text-vault-muted dark:bg-white/[0.03] md:table-header-group">
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
                       <th className="px-5 py-3 font-medium">Type</th>
@@ -455,11 +455,11 @@ export function FoldersPage() {
                       <th className="px-5 py-3 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-vault-border/70">
+                  <tbody className="divide-y divide-vault-border/30">
                     {files.map((file) => (
                       <tr
                         key={file.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 md:table-row md:p-0"
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 transition-colors hover:bg-porcelain-100/60 dark:hover:bg-white/[0.035] md:table-row md:p-0"
                       >
                         <td className="min-w-0 flex-1 font-medium text-vault-ink md:px-5 md:py-3.5">
                           <button
@@ -636,7 +636,7 @@ export function FoldersPage() {
               value={moveFolderParentId}
               onChange={(e) => setMoveFolderParentId(e.target.value)}
               disabled={folderSubmitting}
-              className="h-9 w-full rounded-lg border border-vault-border bg-white px-3 text-sm text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/15 dark:bg-slate-900 dark:text-slate-100"
+              className="h-9 w-full rounded-lg border border-vault-border/40 bg-porcelain-100/60 px-3 text-sm text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/15 dark:bg-white/[0.04] dark:text-slate-100"
             >
               <option value="">Vault Root (/)</option>
               {allFolders.map((folder) => (

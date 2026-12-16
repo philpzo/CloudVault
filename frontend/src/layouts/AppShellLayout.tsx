@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopNav } from "@/components/layout/TopNav";
+import { VaultAmbientVFX } from "@/components/common/VaultAmbientVFX";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -88,6 +89,9 @@ export function AppShellLayout() {
     title: "CloudVault",
     subtitle: "Private cloud file storage and controlled sharing by PHILPZO",
   };
+  const isExplorerRoute =
+    location.pathname.startsWith("/app/files") ||
+    location.pathname.startsWith("/app/folders");
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -109,10 +113,11 @@ export function AppShellLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-porcelain-50 text-vault-ink dark:bg-[#0C0A0C]">
+    <div className="relative flex min-h-screen bg-porcelain-50 text-vault-ink dark:bg-[#0C0A0C]">
+      <VaultAmbientVFX variant={isExplorerRoute ? "explorer" : "dashboard"} />
       <Sidebar isMobileOpen={isMobileOpen} onCloseMobile={closeMobile} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <TopNav
           pageTitle={meta.title}
           pageSubtitle={meta.subtitle}
@@ -124,11 +129,14 @@ export function AppShellLayout() {
           isLoggingOut={isLoggingOut}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <main
+          key={location.pathname}
+          className="animate-vault-enter relative z-10 mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-7 lg:px-8"
+        >
           <Outlet context={{ user } satisfies AppShellContext} />
         </main>
 
-        <footer className="border-t border-vault-border bg-[#FCFBF8]/85 px-4 py-3.5 text-center text-[11px] tracking-wide text-vault-muted dark:bg-[#120E12]/85 sm:px-6 lg:px-8">
+        <footer className="border-t border-vault-border/25 bg-transparent px-4 py-3.5 text-center text-[11px] tracking-wide text-vault-muted sm:px-6 lg:px-8">
           CloudVault — A product by{" "}
           <span className="font-semibold text-philpzo-burgundy dark:text-[#D6A84B]">PHILPZO</span> · THINK BEYOND. CREATE BEYOND.
         </footer>
@@ -161,7 +169,7 @@ export function AppShellLayout() {
         }
       >
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-lg border border-vault-border bg-porcelain-50 p-3.5">
+          <div className="flex items-center justify-between rounded-xl bg-porcelain-100/60 p-3.5 dark:bg-white/[0.04]">
             <div>
               <p className="text-sm font-semibold text-navy-900 dark:text-stone-100">{user.full_name}</p>
               <p className="text-xs text-vault-muted">{user.email}</p>
@@ -170,8 +178,8 @@ export function AppShellLayout() {
               {user.email_verified ? "Verified" : "Unverified"}
             </Badge>
           </div>
-          <div className="space-y-1.5 rounded-lg border border-vault-border bg-white p-3 text-xs dark:bg-[#161216]">
-            <div className="flex items-center justify-between gap-2">
+          <div className="divide-y divide-vault-border/30 rounded-xl bg-[#FCFBF8]/80 px-3.5 text-xs dark:bg-white/[0.03]">
+            <div className="flex items-center justify-between gap-2 py-2.5">
               <span className="text-vault-muted">Storage Used</span>
               <span className="font-medium text-navy-900 dark:text-stone-100">
                 {user.storage_quota
@@ -179,7 +187,7 @@ export function AppShellLayout() {
                   : "Unavailable"}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 py-2.5">
               <span className="text-vault-muted">Member Since</span>
               <span className="font-medium text-navy-900 dark:text-stone-100">
                 {new Date(user.created_at).toLocaleDateString()}

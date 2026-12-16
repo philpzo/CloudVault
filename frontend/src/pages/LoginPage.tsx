@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from "luci
 import { GoogleContinueButton } from "@/components/auth/GoogleContinueButton";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
 import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
+import { VaultAmbientVFX } from "@/components/common/VaultAmbientVFX";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -105,9 +106,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-porcelain-50 dark:bg-[#0C0A0C] lg:grid lg:grid-cols-12">
+    <div className="relative min-h-screen bg-porcelain-50 dark:bg-[#0C0A0C] lg:grid lg:grid-cols-12">
+      <VaultAmbientVFX variant="auth" />
       {/* Left Obsidian / Burgundy PHILPZO Vault Showcase */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-[#161216] p-10 text-stone-100 lg:col-span-5 lg:flex xl:p-14">
+      <aside className="relative z-10 hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-[#161216] p-10 text-stone-100 lg:col-span-5 lg:flex xl:p-14">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-philpzo-burgundy/45 blur-3xl"
@@ -163,7 +165,7 @@ export function LoginPage() {
       </aside>
 
       {/* Right Auth Column */}
-      <main className="relative flex min-h-screen flex-col justify-center px-4 py-14 sm:px-6 lg:col-span-7 lg:px-12">
+      <main className="relative z-10 flex min-h-screen flex-col justify-center px-4 py-14 sm:px-6 lg:col-span-7 lg:px-12">
         <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
           <ScreenTypeSelector variant="compact" />
         </div>
@@ -178,7 +180,7 @@ export function LoginPage() {
             </p>
           </div>
 
-          <Card className="shadow-elevated">
+          <Card className="shadow-elevated border-0 bg-[#FCFBF8]/95 dark:bg-[#151115]/90 backdrop-blur-md">
             <CardHeader>
               <CardTitle className="font-display text-xl">Sign in to CloudVault</CardTitle>
               <CardDescription>

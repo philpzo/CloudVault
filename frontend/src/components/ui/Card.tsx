@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-2xl border border-vault-border bg-[#FCFBF8] shadow-card transition-all duration-200 dark:bg-[#151115]",
+        "rounded-2xl bg-[#FCFBF8]/90 shadow-subtle transition-all duration-200 dark:bg-white/[0.035]",
         className,
       )}
       {...props}
@@ -16,7 +16,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col space-y-1 border-b border-vault-border/70 px-5 py-4", className)}
+      className={cn("flex flex-col space-y-1 border-b border-vault-border/35 px-5 py-4", className)}
       {...props}
     />
   );
@@ -46,7 +46,7 @@ export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return (
     <div
       className={cn(
-        "flex items-center justify-between border-t border-vault-border/70 bg-porcelain-50/70 px-5 py-3 rounded-b-xl",
+        "flex items-center justify-between border-t border-vault-border/35 bg-porcelain-100/40 px-5 py-3 rounded-b-2xl dark:bg-white/[0.02]",
         className,
       )}
       {...props}

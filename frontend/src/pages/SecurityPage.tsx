@@ -123,7 +123,7 @@ export function SecurityPage() {
           <Badge variant="success">Private by Default</Badge>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
+          <div className="rounded-xl bg-porcelain-100/60 p-5 dark:bg-white/[0.04]">
             <div className="flex items-center justify-between">
               <Lock className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
               <Badge variant="success">Private</Badge>
@@ -136,7 +136,7 @@ export function SecurityPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
+          <div className="rounded-xl bg-porcelain-100/60 p-5 dark:bg-white/[0.04]">
             <div className="flex items-center justify-between">
               <Users className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
               <Badge variant="accent">Controlled</Badge>
@@ -149,7 +149,7 @@ export function SecurityPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-vault-border bg-porcelain-50 p-4">
+          <div className="rounded-xl bg-porcelain-100/60 p-5 dark:bg-white/[0.04]">
             <div className="flex items-center justify-between">
               <KeyRound className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />
               <Badge variant="success">Protected</Badge>
@@ -179,7 +179,7 @@ export function SecurityPage() {
             </Badge>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between rounded-lg border border-vault-border bg-porcelain-50 p-3.5">
+            <div className="flex items-center justify-between rounded-xl bg-porcelain-100/60 p-4 dark:bg-white/[0.04]">
               <div className="flex items-center gap-3 min-w-0">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-philpzo-burgundy text-white">
                   <UserCheck className="h-4 w-4" />
@@ -215,8 +215,8 @@ export function SecurityPage() {
               <p className="text-xs text-electric-700">{verifyNotice}</p>
             ) : null}
 
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between rounded-lg border border-vault-border px-3.5 py-2.5">
+            <div className="divide-y divide-vault-border/30 rounded-xl bg-[#FCFBF8]/80 px-4 text-xs dark:bg-white/[0.03]">
+              <div className="flex items-center justify-between py-3">
                 <span className="inline-flex items-center gap-2 text-vault-body">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                   Sign-In Methods Enabled
@@ -228,7 +228,7 @@ export function SecurityPage() {
                   ).join(", ")}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-vault-border px-3.5 py-2.5">
+              <div className="flex items-center justify-between py-3">
                 <span className="inline-flex items-center gap-2 text-vault-body">
                   <ShieldAlert className="h-3.5 w-3.5 text-philpzo-burgundy" />
                   Blocked Access Attempts

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
+import { VaultAmbientVFX } from "@/components/common/VaultAmbientVFX";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -52,11 +53,12 @@ export function VerifyEmailPage() {
   }, [accessToken, reloadProfile, token]);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-porcelain-50 px-4 py-14">
-      <div className="absolute right-4 top-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-porcelain-50 px-4 py-14 dark:bg-[#0C0A0C]">
+      <VaultAmbientVFX variant="auth" />
+      <div className="absolute right-4 top-4 z-10">
         <ScreenTypeSelector variant="compact" />
       </div>
-      <Card className="w-full max-w-md shadow-elevated">
+      <Card className="relative z-10 w-full max-w-md shadow-elevated border-0 bg-[#FCFBF8]/95 dark:bg-[#151115]/90 backdrop-blur-md">
         <CardHeader className="text-center">
           <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-navy-900 text-white">
             {statusState === "success" ? (

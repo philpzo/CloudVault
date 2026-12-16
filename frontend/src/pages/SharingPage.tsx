@@ -128,8 +128,8 @@ export function SharingPage() {
   return (
     <div className="space-y-5">
       {/* Editorial Top Summary Strip */}
-      <Card className="overflow-hidden border-vault-border/90">
-        <CardContent className="flex flex-col gap-4 bg-philpzo-ivory-light/60 p-5 dark:bg-porcelain-100/50 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="overflow-hidden">
+        <CardContent className="flex flex-col gap-4 bg-porcelain-100/60 p-5 dark:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-widest text-philpzo-burgundy dark:text-philpzo-gold">
               Outbound Access Control
@@ -157,7 +157,7 @@ export function SharingPage() {
             </Button>
           </div>
         </CardContent>
-        <div className="grid divide-y divide-vault-border/70 border-t border-vault-border/70 bg-white dark:bg-porcelain-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="grid divide-y divide-vault-border/30 border-t border-vault-border/30 bg-[#FCFBF8]/90 dark:bg-white/[0.02] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="flex items-center justify-between px-5 py-3.5">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-wider text-vault-muted">
@@ -189,7 +189,7 @@ export function SharingPage() {
       </Card>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vault-border bg-white px-4 py-3 shadow-subtle dark:bg-porcelain-100">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FCFBF8]/90 px-4 py-3 shadow-subtle dark:bg-white/[0.035]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-medium text-vault-muted">Status:</span>
           {(["all", "active", "expired", "revoked"] as const).map((tab) => (
@@ -198,10 +198,10 @@ export function SharingPage() {
               type="button"
               onClick={() => setFilter(tab)}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs font-medium capitalize transition-all",
+                "rounded-full px-3 py-1 text-xs font-medium capitalize transition-all",
                 filter === tab
-                  ? "border-philpzo-burgundy bg-philpzo-burgundy text-white shadow-subtle dark:border-philpzo-gold dark:bg-philpzo-gold dark:text-[#181316]"
-                  : "border-vault-border bg-white text-vault-body hover:border-philpzo-burgundy/40 hover:bg-philpzo-ivory-light dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40 dark:hover:bg-porcelain-200",
+                  ? "bg-philpzo-burgundy text-white shadow-subtle dark:bg-philpzo-gold dark:text-[#181316]"
+                  : "bg-porcelain-100/60 text-vault-body hover:bg-porcelain-100 hover:text-philpzo-burgundy dark:bg-white/[0.035] dark:hover:bg-white/[0.06] dark:hover:text-philpzo-gold",
               )}
             >
               {tab}
@@ -240,7 +240,7 @@ export function SharingPage() {
         />
       ) : (
         <Card>
-          <CardHeader className="bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
+          <CardHeader className="border-vault-border/30 bg-porcelain-100/60 dark:bg-white/[0.03]">
             <CardTitle className="font-serif text-lg tracking-tight">
               Managed Share Links ({visibleShares.length})
             </CardTitle>
@@ -248,13 +248,13 @@ export function SharingPage() {
               Monitor access counts, expiry windows, and revoke links immediately
             </CardDescription>
           </CardHeader>
-          <CardContent className="divide-y divide-vault-border/70 p-0">
+          <CardContent className="divide-y divide-vault-border/30 p-0">
             {visibleShares.map((share) => {
               const badge = STATUS_BADGE_MAP[share.status];
               return (
                 <div
                   key={share.id}
-                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-porcelain-100/60 dark:hover:bg-white/[0.035] sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -345,7 +345,7 @@ export function SharingPage() {
         }
       >
         {detailShare ? (
-          <div className="space-y-2.5 rounded-lg border border-vault-border bg-porcelain-50 p-3.5 text-xs">
+          <div className="space-y-2.5 rounded-xl bg-porcelain-100/60 p-3.5 text-xs dark:bg-white/[0.035]">
             <div className="flex justify-between gap-2">
               <span className="text-vault-muted">Status</span>
               <Badge variant={STATUS_BADGE_MAP[detailShare.status].variant}>

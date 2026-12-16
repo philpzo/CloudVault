@@ -224,8 +224,8 @@ export function SharedWithMePage({
   return (
     <div className="space-y-6">
       {/* Editorial Top Summary Strip */}
-      <Card className="overflow-hidden border-vault-border/90">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 bg-philpzo-ivory-light/60 dark:bg-porcelain-100/50">
+      <Card className="overflow-hidden">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-vault-border/30 bg-porcelain-100/60 dark:bg-white/[0.03]">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-widest text-philpzo-burgundy dark:text-philpzo-gold">
               Inbound Workspace
@@ -254,7 +254,7 @@ export function SharedWithMePage({
             </Button>
           </div>
         </CardHeader>
-        <div className="grid divide-y divide-vault-border/70 border-t border-vault-border/70 bg-white dark:bg-porcelain-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <div className="grid divide-y divide-vault-border/30 border-t border-vault-border/30 bg-[#FCFBF8]/90 dark:bg-white/[0.02] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <div className="flex items-center justify-between px-5 py-3">
             <span className="text-xs font-medium text-vault-muted">Active Incoming Shares</span>
             <span className="font-serif text-xl font-semibold text-vault-ink">{items.length}</span>
@@ -308,7 +308,7 @@ export function SharedWithMePage({
       ) : null}
 
       {pendingInvitations.length > 0 ? (
-        <Card className="border-amber-200 bg-amber-50/40">
+        <Card className="bg-amber-50/40 dark:bg-amber-950/20">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -329,7 +329,7 @@ export function SharedWithMePage({
             {pendingInvitations.map((invite) => (
               <div
                 key={invite.share_id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-4 py-3 dark:border-amber-500/30 dark:bg-slate-900"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FCFBF8]/90 px-4 py-3 dark:bg-white/[0.035]"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
@@ -351,8 +351,8 @@ export function SharedWithMePage({
 
       {/* Scoped Shared Folder Explorer */}
       {activeFolderShare && folderContents ? (
-        <Card className="overflow-hidden border-vault-border/90">
-          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
+        <Card className="overflow-hidden">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-vault-border/30 bg-porcelain-100/60 dark:bg-white/[0.03]">
             <div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-vault-muted">
                 <button
@@ -411,9 +411,9 @@ export function SharedWithMePage({
                         key={sf.id}
                         type="button"
                         onClick={() => void handleOpenFolder(activeFolderShare, sf.id)}
-                        className="flex items-center gap-3 rounded-xl border border-vault-border bg-philpzo-ivory-light/70 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-philpzo-burgundy/40 hover:shadow-subtle dark:bg-porcelain-100 dark:hover:border-philpzo-gold/40"
+                        className="flex items-center gap-3 rounded-xl bg-porcelain-100/60 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:bg-porcelain-100 hover:shadow-subtle dark:bg-white/[0.035] dark:hover:bg-white/[0.06]"
                       >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-philpzo-burgundy/20 bg-white text-philpzo-burgundy dark:border-philpzo-gold/30 dark:bg-philpzo-gold/10 dark:text-philpzo-gold">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FCFBF8]/90 text-philpzo-burgundy dark:bg-philpzo-gold/10 dark:text-philpzo-gold">
                           <Folder className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
@@ -436,7 +436,7 @@ export function SharedWithMePage({
                     description="No active files or subfolders are inside this directory."
                   />
                 ) : (
-                  <div className="divide-y divide-vault-border rounded-xl border border-vault-border bg-white dark:bg-slate-900">
+                  <div className="divide-y divide-vault-border/30 rounded-xl bg-[#FCFBF8]/90 dark:bg-white/[0.03]">
                     {folderContents.files.map((file) => (
                       <div
                         key={file.id}
@@ -488,7 +488,7 @@ export function SharedWithMePage({
       {/* Main Shared with Me List */}
       {mode !== "pending" ? (
       <Card>
-        <CardHeader className="bg-philpzo-ivory-light/50 dark:bg-porcelain-100/50">
+        <CardHeader className="border-vault-border/30 bg-porcelain-100/60 dark:bg-white/[0.03]">
           <CardTitle className="font-serif text-lg tracking-tight">
             Incoming Shares ({items.length})
           </CardTitle>
@@ -512,7 +512,7 @@ export function SharedWithMePage({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="hidden border-b border-vault-border bg-philpzo-ivory-light/70 text-xs text-vault-muted dark:bg-porcelain-100 md:table-header-group">
+                <thead className="hidden border-b border-vault-border/30 bg-porcelain-100/60 text-xs text-vault-muted dark:bg-white/[0.03] md:table-header-group">
                   <tr>
                     <th className="px-5 py-3 font-medium">Resource</th>
                     <th className="px-5 py-3 font-medium">Shared By</th>
@@ -521,15 +521,15 @@ export function SharedWithMePage({
                     <th className="px-5 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-vault-border/70">
+                <tbody className="divide-y divide-vault-border/30">
                   {items.map((item) => (
                     <tr
                       key={item.share_id}
-                      className="flex flex-col gap-2.5 p-4 transition-colors hover:bg-philpzo-ivory-light/60 dark:hover:bg-porcelain-200/40 md:table-row md:p-0"
+                      className="flex flex-col gap-2.5 p-4 transition-colors hover:bg-porcelain-100/60 dark:hover:bg-white/[0.035] md:table-row md:p-0"
                     >
                       <td className="md:px-5 md:py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-vault-border bg-philpzo-ivory-light text-philpzo-burgundy dark:bg-porcelain-200 dark:text-philpzo-gold">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-porcelain-100/60 text-philpzo-burgundy dark:bg-white/[0.05] dark:text-philpzo-gold">
                             {item.resource_type === "folder" ? (
                               <Folder className="h-4 w-4" />
                             ) : (

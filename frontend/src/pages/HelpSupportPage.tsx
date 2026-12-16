@@ -41,7 +41,7 @@ export function HelpSupportPage() {
             return (
               <div
                 key={topic.title}
-                className="rounded-xl border border-vault-border bg-porcelain-50 p-4"
+                className="rounded-xl bg-porcelain-100/60 p-5 dark:bg-white/[0.04]"
               >
                 <div className="flex items-center gap-2 text-sm font-semibold text-navy-900 dark:text-slate-100">
                   <Icon className="h-4 w-4 text-philpzo-burgundy dark:text-philpzo-gold" />

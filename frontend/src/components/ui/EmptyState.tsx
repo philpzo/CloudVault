@@ -24,11 +24,11 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-vault-border bg-white px-6 py-12 text-center dark:bg-slate-900",
+        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-vault-border/50 bg-porcelain-100/60 px-6 py-12 text-center dark:bg-white/[0.035]",
         className,
       )}
     >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-vault-border bg-porcelain-100 text-navy-800 dark:text-slate-200">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-porcelain-100 text-navy-800 dark:bg-white/[0.06] dark:text-slate-200">
         {icon}
       </div>
       {badgeText ? (

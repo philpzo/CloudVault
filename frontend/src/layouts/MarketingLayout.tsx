@@ -3,6 +3,7 @@ import { Link, Outlet } from "react-router-dom";
 import { ArrowRight, Menu, ShieldCheck, X } from "lucide-react";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
 import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
+import { VaultAmbientVFX } from "@/components/common/VaultAmbientVFX";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -18,10 +19,11 @@ export function MarketingLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FCFBF8] text-vault-ink dark:bg-[#0C0A0C]">
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-        <div className="mx-auto max-w-6xl rounded-2xl border border-vault-border/85 bg-[#FCFBF8]/90 shadow-subtle backdrop-blur-md dark:border-[#30252E] dark:bg-[#0C0A0C]/90">
-          <div className="flex h-14 items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-5">
+    <div className="relative flex min-h-screen flex-col bg-[#FCFBF8] text-vault-ink dark:bg-[#0C0A0C]">
+      <VaultAmbientVFX variant="landing" />
+      <header className="sticky top-0 z-40 border-b border-vault-border/25 bg-[#FCFBF8]/80 backdrop-blur-md dark:border-[#30252E]/50 dark:bg-[#0C0A0C]/80">
+        <div className="mx-auto max-w-6xl px-3 sm:px-6">
+          <div className="flex h-14 items-center justify-between gap-2 sm:h-16 sm:gap-4">
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
@@ -32,7 +34,7 @@ export function MarketingLayout() {
 
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-1 rounded-full border border-vault-border/75 bg-porcelain-50/90 p-1 text-xs font-medium text-vault-body dark:border-[#30252E] dark:bg-[#161116]/90 md:flex"
+              className="hidden items-center gap-1 rounded-full bg-porcelain-50/75 p-1 text-xs font-medium text-vault-body dark:bg-[#161116]/75 md:flex"
             >
               {NAV_LINKS.map((item) => (
                 <a
@@ -147,11 +149,11 @@ export function MarketingLayout() {
         </div>
       </header>
 
-      <main className="-mt-[4.75rem] flex-1 pt-[4.75rem]">
+      <main className="relative z-10 -mt-[4.75rem] flex-1 pt-[4.75rem]">
         <Outlet />
       </main>
 
-      <footer className="border-t border-vault-border bg-philpzo-ivory-light dark:border-[#30252E] dark:bg-[#100D10]">
+      <footer className="relative z-10 border-t border-vault-border/30 bg-philpzo-ivory-light/85 backdrop-blur-sm dark:border-[#30252E]/50 dark:bg-[#100D10]/90">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-md space-y-3">

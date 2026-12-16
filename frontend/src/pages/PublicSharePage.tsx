@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { CloudVaultLogo } from "@/components/common/CloudVaultLogo";
 import { ScreenTypeSelector } from "@/components/common/ScreenTypeSelector";
+import { VaultAmbientVFX } from "@/components/common/VaultAmbientVFX";
 import { ProtectedViewer } from "@/components/sharing/ProtectedViewer";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -211,11 +212,12 @@ export function PublicSharePage() {
   const isPendingVerification = shareInfo?.invitation_status === "pending_verification";
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-center bg-porcelain-50 px-4 py-14 sm:px-6">
-      <div className="absolute right-4 top-4">
+    <div className="relative flex min-h-screen flex-col justify-center bg-porcelain-50 px-4 py-14 dark:bg-[#0C0A0C] sm:px-6">
+      <VaultAmbientVFX variant="auth" />
+      <div className="absolute right-4 top-4 z-10">
         <ScreenTypeSelector variant="compact" />
       </div>
-      <div className="mx-auto w-full max-w-2xl space-y-6">
+      <div className="relative z-10 mx-auto w-full max-w-2xl space-y-6">
         <div className="flex flex-col items-center text-center">
           <Link to="/" className="focus:outline-none">
             <CloudVaultLogo size="lg" />
@@ -226,7 +228,7 @@ export function PublicSharePage() {
           </p>
         </div>
 
-        <Card>
+        <Card className="shadow-elevated border-0 bg-[#FCFBF8]/95 dark:bg-[#151115]/90 backdrop-blur-md">
           <CardHeader>
             <CardTitle className="text-lg">
               {shareInfo?.resource_type === "folder" ? "Shared Folder Access" : "Shared File Access"}
